@@ -80,7 +80,12 @@ func _on_mortero_alerta(en_alerta: bool) -> void:
 func _on_boss_derrotado() -> void:
 	_derrotado = true; _escudo_activo = false
 	if boss_hud: boss_hud.visible = false
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if is_instance_valid(e) and not (e is Custodio) and not (e is ReactorEscudo) and e.has_method("recibir_dano"): e.recibir_dano(9999.0)
+	if hud: hud.mostrar_estado("CUSTODIO ALPHA DESTRUIDO", "COLAPSO DEL NUCLEO INMINENTE...")
+	await get_tree().create_timer(2.15).timeout
+	if not is_inside_tree(): return
 	if barrera_salida: barrera_salida.collision_layer = 0; barrera_salida.visible = false
 	if luz_alarma: luz_alarma.light_color = Color(0.22, 1.0, 0.55); luz_alarma.energia_base = 2.8; luz_alarma.velocidad = 1.2
 	if portal: portal.activar(true)
-	if hud: hud.mostrar_estado("CUSTODIO DERROTADO", "SECTOR CERO DESBLOQUEADO — ENTRA AL PORTAL")
+	if hud: hud.mostrar_estado("SECTOR CERO DESBLOQUEADO", "ENTRA AL PORTAL HACIA LA SUPERFICIE")

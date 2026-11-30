@@ -1,6 +1,7 @@
 class_name ArmaJugador
 extends Node3D
 signal cambio_municion(actual: int, maxima: int, recargando: bool)
+signal cambio_arma(tipo: int)
 const POS_BASE := Vector3(0.22, -0.22, -0.45)
 const MAX_ARR: Array[int] = [8, 4]; const CD_ARR: Array[float] = [0.25, 0.95]
 const LUZ_PISTOLA := Color(1.0, 0.72, 0.02); const LUZ_ESCOPETA := Color(0.2, 1.0, 0.25)
@@ -20,8 +21,7 @@ var balas_arr: Array[int] = [8, 4]; var balas: int = 8
 var recargando: bool = false; var id_recarga: int = 0
 var timer_disp: float = 0.0; var t_wobble: float = 0.0; var recoil_z: float = 0.0
 func _ready() -> void:
-	balas_arr = [MAX_ARR[0], MAX_ARR[1]]
-	_aplicar_arma(0)
+	balas_arr = [MAX_ARR[0], MAX_ARR[1]]; _aplicar_arma(0)
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -43,7 +43,7 @@ func _aplicar_arma(tipo: int) -> void:
 	if modelo_escopeta: modelo_escopeta.visible = (tipo == 1)
 	var activo := modelo_escopeta if tipo == 1 else modelo_pistola
 	anim_player = activo.find_child("AnimationPlayer", true, false) as AnimationPlayer if activo else null
-	cambio_municion.emit(balas, balas_max, false)
+	cambio_municion.emit(balas, balas_max, false); cambio_arma.emit(tipo)
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("recargar") and not recargando and balas < balas_max: recargar()
 	var vel_h := Vector2(p_body.velocity.x, p_body.velocity.z).length() if p_body else 0.0

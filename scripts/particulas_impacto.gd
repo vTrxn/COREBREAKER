@@ -49,6 +49,34 @@ static func morir_enemigo(enemigo: Node3D, col: Color, player: Node, audio: Audi
 		enemigo.remove_child(audio); enemigo.get_parent().add_child(audio)
 		audio.global_position = enemigo.global_position; audio.finished.connect(audio.queue_free)
 	enemigo.queue_free()
+static func morir_jefe(jefe: Node3D, modelo: Node3D, luz: OmniLight3D, player: Node, audio_hit: AudioStreamPlayer3D, audio_disp: AudioStreamPlayer3D) -> void:
+	if not jefe or not jefe.is_inside_tree(): return
+	if jefe is CollisionObject3D: (jefe as CollisionObject3D).collision_layer = 0; (jefe as CollisionObject3D).collision_mask = 0
+	if player and player.has_method("ganar_xp"): player.ganar_xp()
+	Engine.time_scale = 0.22
+	jefe.get_tree().create_timer(0.24, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+	if modelo: flash_malla(modelo, Color(0.35, 0.95, 1.0, 1.0), 0.22)
+	if luz: luz.light_color = Color(0.62, 0.31, 0.87); luz.light_energy = 10.0
+	for i in range(4):
+		jefe.get_tree().create_timer(float(i) * 0.42).timeout.connect(func():
+			if not is_instance_valid(jefe) or not jefe.is_inside_tree(): return
+			estallar(jefe, Color(0.62, 0.31, 0.87, 1.0) if i % 2 == 0 else Color(1.0, 0.72, 0.02, 1.0), 2.1)
+			var snd := audio_disp if (i % 2 == 1 and audio_disp) else audio_hit
+			if snd: snd.pitch_scale = 0.55 + float(i) * 0.08; snd.play())
+	var tw := jefe.create_tween()
+	if modelo:
+		tw.set_parallel(true); tw.tween_property(modelo, "rotation_degrees:x", -14.0, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT); tw.tween_property(modelo, "rotation_degrees:z", 9.0, 0.35)
+		tw.chain().set_parallel(true); tw.tween_property(modelo, "rotation_degrees:x", 78.0, 1.15).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN); tw.tween_property(modelo, "rotation_degrees:z", -11.0, 1.15); tw.tween_property(modelo, "position:y", -0.85, 1.15).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		tw.chain().set_parallel(true); tw.tween_property(modelo, "scale", Vector3(0.04, 0.04, 0.04), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		if luz: tw.tween_property(luz, "light_energy", 0.0, 0.45)
+	else: tw.tween_interval(1.95)
+	tw.chain().tween_callback(func():
+		if not is_instance_valid(jefe) or not jefe.is_inside_tree(): return
+		estallar(jefe, Color(0.22, 0.95, 1.0, 1.0), 3.2)
+		if audio_hit and jefe.get_parent():
+			jefe.remove_child(audio_hit); jefe.get_parent().add_child(audio_hit)
+			audio_hit.global_position = jefe.global_position; audio_hit.pitch_scale = 0.45; audio_hit.play(); audio_hit.finished.connect(audio_hit.queue_free)
+		jefe.queue_free())
 static func iniciar_spawn(enemigo: Node3D, modelo: Node3D, col: Color, on_fin: Callable) -> void:
 	if not modelo: on_fin.call(); return
 	modelo.scale = Vector3(0.05, 0.05, 0.05)

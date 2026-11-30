@@ -7,10 +7,8 @@ signal boss_derrotado()
 @export var hp_max: float = 4500.0; @export var bala_scene: PackedScene = preload("res://Proyectil.tscn"); @export var mortero_scene: PackedScene = preload("res://MorteroFision.tscn")
 @onready var modelo: Node3D = $Modelo; @onready var escudo_mesh: MeshInstance3D = get_node_or_null("Escudo") as MeshInstance3D
 @onready var luz_est: OmniLight3D = $LuzEstado; @onready var audio_hit: AudioStreamPlayer3D = $AudioHit; @onready var audio_disp: AudioStreamPlayer3D = $AudioDisparo
-var hp: float = 4500.0; var fase: int = 1; var activo: bool = false; var muerto: bool = false; var escudo_activo: bool = false; var _escudos_usados: int = 0
-var p: CharacterBody3D = null; var grav: float = 16.0; var _mat_p2: StandardMaterial3D; var _pierna_i: Node3D = null; var _pierna_d: Node3D = null
-var estado: int = 0; var t_melee: float = 0.0; var t_caminar: float = 3.0; var t_mortero: float = 2.6; var t_paso: float = 0.0
-var _tiros_rest: int = 0; var _t_tiro: float = 0.0; var _lado_canon: int = -1
+var hp: float = 4500.0; var fase: int = 1; var activo: bool = false; var muerto: bool = false; var escudo_activo: bool = false; var _escudos_usados: int = 0; var p: CharacterBody3D = null; var grav: float = 16.0; var _mat_p2: StandardMaterial3D; var _pierna_i: Node3D = null; var _pierna_d: Node3D = null
+var estado: int = 0; var t_melee: float = 0.0; var t_caminar: float = 3.0; var t_mortero: float = 2.6; var t_paso: float = 0.0; var _tiros_rest: int = 0; var _t_tiro: float = 0.0; var _lado_canon: int = -1
 func _ready() -> void:
 	collision_layer = 16; collision_mask = 1 | 8; hp = hp_max; p = get_tree().get_first_node_in_group("jugador") as CharacterBody3D
 	_mat_p2 = StandardMaterial3D.new(); _mat_p2.albedo_color = Color(0.62, 0.31, 0.87); _mat_p2.emission_enabled = true; _mat_p2.emission = Color(0.62, 0.31, 0.87); _mat_p2.emission_energy_multiplier = 3.5
@@ -96,4 +94,6 @@ func recibir_dano(cantidad: float, es_parry: bool = false) -> void:
 	if hp > 0.0:
 		if modelo: ParticulasImpacto.flash_malla(modelo, Color(0.25, 0.95, 1.0, 1.0) if es_parry else Color.WHITE, 0.08 if es_parry else 0.05)
 		return
-	muerto = true; activo = false; remove_from_group("enemigos"); mortero_activo.emit(false); boss_derrotado.emit(); ParticulasImpacto.morir_enemigo(self, Color(0.62, 0.31, 0.87, 1.0), p, audio_hit)
+	muerto = true; activo = false; remove_from_group("enemigos"); mortero_activo.emit(false); boss_derrotado.emit()
+	if escudo_mesh: escudo_mesh.visible = false
+	ParticulasImpacto.morir_jefe(self, modelo, luz_est, p, audio_hit, audio_disp)

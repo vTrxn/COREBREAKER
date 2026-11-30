@@ -1024,9 +1024,9 @@ omni_range = 8.0
 [node name="PortalTP" type="Area3D" parent="." unique_id=1297838890]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -35.8)
 script = ExtResource("2_portal")
-escena_destino = "res://Mundo.tscn"
-titulo_sector = "SECTOR CERO // VICTORIA"
-subtitulo = "PURGA DETENIDA — REINICIANDO CICLO EN SECTOR 01"
+escena_destino = "res://DesiertoTierra.tscn"
+titulo_sector = "SECTOR 00 // SUPERFICIE TERRESTRE"
+subtitulo = "ASCENDIENDO AL DESIERTO EXTERIOR..."
 
 [node name="BossHUD" type="CanvasLayer" parent="." unique_id=165477604]
 layer = 10

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dkaitkcj4eaye" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" uid="uid://cn0oxvjvprmb2" path="res://scripts/mira_combo.gd" id="2_mira"]
+[ext_resource type="Script" path="res://scripts/preview_arma.gd" id="3_prev"]
 
 [sub_resource type="Shader" id="Shader_vida"]
 code = "shader_type canvas_item;
@@ -119,6 +120,14 @@ horizontal_alignment = 2
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 8
+theme_override_constants/separation = 4
+
+[node name="PreviewArma" type="Control" parent="MarginContainer/VBoxMunicion" unique_id=1892405270]
+custom_minimum_size = Vector2(148, 76)
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+script = ExtResource("3_prev")
 
 [node name="LabelEspada" type="Label" parent="MarginContainer/VBoxMunicion" unique_id=1892405263]
 layout_mode = 2

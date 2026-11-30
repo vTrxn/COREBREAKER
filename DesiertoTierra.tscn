@@ -1,0 +1,207 @@
+[gd_scene format=3 uid="uid://c9desiertotierra"]
+
+[ext_resource type="Script" path="res://scripts/desierto_tierra.gd" id="1_des"]
+[ext_resource type="PackedScene" uid="uid://b46mg0w723jbl" path="res://Jugador.tscn" id="2_jug"]
+[ext_resource type="PackedScene" uid="uid://cp3v7ma1l03oe" path="res://HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://MenuPausa.tscn" id="4_pausa"]
+[ext_resource type="PackedScene" path="res://modelos/desierto_terreno.glb" id="5_terreno"]
+[ext_resource type="PackedScene" path="res://modelos/desierto_puente_ruina.glb" id="6_puente"]
+[ext_resource type="PackedScene" path="res://modelos/desierto_nave_arca.glb" id="7_nave"]
+[ext_resource type="PackedScene" path="res://modelos/desierto_rocas.glb" id="8_rocas"]
+[ext_resource type="PackedScene" path="res://modelos/desierto_torre_senal.glb" id="9_torre_fin"]
+[ext_resource type="PackedScene" uid="uid://ofhdedvjlhde" path="res://modelos/extraction_pad_beacon_v2.glb" id="10_pad"]
+[ext_resource type="PackedScene" uid="uid://cxkylvld6ey4j" path="res://modelos/reactor-cooling-tower-tall.glb" id="11_torre_ind"]
+[ext_resource type="PackedScene" uid="uid://cccaflqjbusxv" path="res://modelos/pilar_nucleo_tartarus.glb" id="12_pilar"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_desierto"]
+sky_top_color = Color(0.21, 0.23, 0.3, 1)
+sky_horizon_color = Color(0.82, 0.52, 0.31, 1)
+ground_bottom_color = Color(0.36, 0.24, 0.15, 1)
+ground_horizon_color = Color(0.76, 0.49, 0.29, 1)
+sun_angle_max = 16.0
+
+[sub_resource type="Sky" id="Sky_desierto"]
+sky_material = SubResource("SkyMat_desierto")
+
+[sub_resource type="Environment" id="Env_desierto"]
+background_mode = 2
+sky = SubResource("Sky_desierto")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.46, 0.34, 1)
+ambient_light_energy = 0.68
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.5
+fog_enabled = true
+fog_light_color = Color(0.74, 0.49, 0.31, 1)
+fog_density = 0.011
+
+[sub_resource type="StandardMaterial3D" id="Mat_polvo"]
+shading_mode = 0
+albedo_color = Color(0.92, 0.72, 0.48, 0.52)
+
+[sub_resource type="BoxMesh" id="Mesh_polvo"]
+material = SubResource("Mat_polvo")
+size = Vector3(0.055, 0.055, 0.055)
+
+[sub_resource type="BoxShape3D" id="Shape_muro_lat"]
+size = Vector3(4, 18, 130)
+
+[sub_resource type="BoxShape3D" id="Shape_muro_fin"]
+size = Vector3(68, 18, 4)
+
+[sub_resource type="SphereShape3D" id="Shape_hito"]
+radius = 6.5
+
+[node name="DesiertoTierra" type="Node3D"]
+script = ExtResource("1_des")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_desierto")
+
+[node name="SolDesierto" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.82, 0.25, -0.51, 0, 0.9, 0.44, 0.57, -0.36, 0.74, 0, 28, 0)
+light_color = Color(1, 0.82, 0.62, 1)
+light_energy = 1.75
+shadow_enabled = true
+
+[node name="PolvoDesierto" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, -48)
+amount = 180
+lifetime = 4.6
+mesh = SubResource("Mesh_polvo")
+emission_shape = 3
+emission_box_extents = Vector3(28, 4.5, 60)
+direction = Vector3(1, -0.04, 0.28)
+spread = 18.0
+gravity = Vector3(0, -0.04, 0)
+initial_velocity_min = 2.6
+initial_velocity_max = 5.4
+
+[node name="Terreno" parent="." instance=ExtResource("5_terreno")]
+
+[node name="Limites" type="Node3D" parent="."]
+
+[node name="MuroIzq" type="StaticBody3D" parent="Limites"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 6, -48)
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="Limites/MuroIzq"]
+shape = SubResource("Shape_muro_lat")
+
+[node name="MuroDer" type="StaticBody3D" parent="Limites"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 6, -48)
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="Limites/MuroDer"]
+shape = SubResource("Shape_muro_lat")
+
+[node name="MuroAtras" type="StaticBody3D" parent="Limites"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 10)
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="Limites/MuroAtras"]
+shape = SubResource("Shape_muro_fin")
+
+[node name="MuroFin" type="StaticBody3D" parent="Limites"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, -106)
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="Limites/MuroFin"]
+shape = SubResource("Shape_muro_fin")
+
+[node name="Ruinas" type="Node3D" parent="."]
+
+[node name="PadLlegada" parent="Ruinas" instance=ExtResource("10_pad")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0.08, 2)
+
+[node name="PuenteRuina" parent="Ruinas" instance=ExtResource("6_puente")]
+transform = Transform3D(0.96, 0, -0.28, 0, 1, 0, 0.28, 0, 0.96, -2.5, -0.3, -20)
+
+[node name="Rocas1" parent="Ruinas" instance=ExtResource("8_rocas")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, -0.35, -24)
+
+[node name="NaveArca" parent="Ruinas" instance=ExtResource("7_nave")]
+transform = Transform3D(0.86, 0.14, -0.49, -0.26, 0.95, -0.18, 0.44, 0.28, 0.85, 6.2, 0.35, -46)
+
+[node name="Rocas2" parent="Ruinas" instance=ExtResource("8_rocas")]
+transform = Transform3D(-0.8, 0, 0.6, 0, 1.15, 0, -0.6, 0, -0.8, -11, -0.2, -52)
+
+[node name="TorreIndustrial" parent="Ruinas" instance=ExtResource("11_torre_ind")]
+transform = Transform3D(1.35, 0.16, 0, -0.16, 1.35, 0, 0, 0, 1.35, -18, -2.8, -74)
+
+[node name="PilarCaido" parent="Ruinas" instance=ExtResource("12_pilar")]
+transform = Transform3D(0.82, 0.57, 0, -0.57, 0.82, 0, 0, 0, 1, -4.5, -0.7, -71)
+
+[node name="Rocas3" parent="Ruinas" instance=ExtResource("8_rocas")]
+transform = Transform3D(0.7, 0, -0.71, 0, 0.95, 0, 0.71, 0, 0.7, 12, -0.2, -78)
+
+[node name="TorreFinal" parent="Ruinas" instance=ExtResource("9_torre_fin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -96)
+
+[node name="Balizas" type="Node3D" parent="."]
+
+[node name="LuzLore1" type="OmniLight3D" parent="Balizas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 2.4, -20)
+light_color = Color(1, 0.66, 0.2, 1)
+light_energy = 2.8
+omni_range = 10.0
+
+[node name="LuzLore2" type="OmniLight3D" parent="Balizas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 2.6, -46)
+light_color = Color(1, 0.66, 0.2, 1)
+light_energy = 3.2
+omni_range = 11.0
+
+[node name="LuzLore3" type="OmniLight3D" parent="Balizas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 2.4, -72)
+light_color = Color(1, 0.66, 0.2, 1)
+light_energy = 3.0
+omni_range = 11.0
+
+[node name="LuzLore4" type="OmniLight3D" parent="Balizas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -94.5)
+light_color = Color(1, 0.56, 0.18, 1)
+light_energy = 4.2
+omni_range = 14.0
+
+[node name="Triggers" type="Node3D" parent="."]
+
+[node name="Lore1" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.4, -20)
+collision_layer = 4
+collision_mask = 8
+
+[node name="Col" type="CollisionShape3D" parent="Triggers/Lore1"]
+shape = SubResource("Shape_hito")
+
+[node name="Lore2" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.4, -46)
+collision_layer = 4
+collision_mask = 8
+
+[node name="Col" type="CollisionShape3D" parent="Triggers/Lore2"]
+shape = SubResource("Shape_hito")
+
+[node name="Lore3" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 1.4, -72)
+collision_layer = 4
+collision_mask = 8
+
+[node name="Col" type="CollisionShape3D" parent="Triggers/Lore3"]
+shape = SubResource("Shape_hito")
+
+[node name="Lore4" type="Area3D" parent="Triggers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -94.5)
+collision_layer = 4
+collision_mask = 8
+
+[node name="Col" type="CollisionShape3D" parent="Triggers/Lore4"]
+shape = SubResource("Shape_hito")
+
+[node name="Jugador" parent="." instance=ExtResource("2_jug")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 2)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="MenuPausa" parent="." instance=ExtResource("4_pausa")]
