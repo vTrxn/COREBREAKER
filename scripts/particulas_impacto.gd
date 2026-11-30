@@ -44,7 +44,7 @@ static func flash_malla(modelo: Node3D, col: Color = Color(1.0, 1.0, 1.0, 1.0), 
 			if is_instance_valid(m): (m as MeshInstance3D).material_override = null
 static func morir_enemigo(enemigo: Node3D, col: Color, player: Node, audio: AudioStreamPlayer3D) -> void:
 	estallar(enemigo, col, 1.6)
-	if player and player.has_method("ganar_xp"): player.ganar_xp()
+	if player and player.has_method("registrar_enemigo_muerto"): player.registrar_enemigo_muerto(1.0)
 	if audio and enemigo.get_parent():
 		enemigo.remove_child(audio); enemigo.get_parent().add_child(audio)
 		audio.global_position = enemigo.global_position; audio.finished.connect(audio.queue_free)
@@ -52,7 +52,7 @@ static func morir_enemigo(enemigo: Node3D, col: Color, player: Node, audio: Audi
 static func morir_jefe(jefe: Node3D, modelo: Node3D, luz: OmniLight3D, player: Node, audio_hit: AudioStreamPlayer3D, audio_disp: AudioStreamPlayer3D) -> void:
 	if not jefe or not jefe.is_inside_tree(): return
 	if jefe is CollisionObject3D: (jefe as CollisionObject3D).collision_layer = 0; (jefe as CollisionObject3D).collision_mask = 0
-	if player and player.has_method("ganar_xp"): player.ganar_xp()
+	if player and player.has_method("registrar_enemigo_muerto"): player.registrar_enemigo_muerto(4.0)
 	Engine.time_scale = 0.22
 	jefe.get_tree().create_timer(0.24, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
 	if modelo: flash_malla(modelo, Color(0.35, 0.95, 1.0, 1.0), 0.22)

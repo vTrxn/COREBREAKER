@@ -22,6 +22,10 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 TransicionNivel="*res://scripts/transicion_nivel.gd"
 
+[dotnet]
+
+project/assembly_name="COREBREAKER"
+
 [input]
 
 move_left={

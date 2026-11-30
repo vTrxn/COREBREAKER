@@ -2,7 +2,6 @@ class_name Jugador
 extends CharacterBody3D
 signal cambio_salud(actual: float, maxima: float)
 signal alerta_sangrado(activo: bool)
-signal cambio_xp(actual: float, maxima: float, lvl: int)
 signal dano_infligido(cantidad: float)
 @export var hp_max: float = 100.0; @export var vel_caminar: float = 5.0; @export var vel_sprint: float = 6.6
 @export var fuerza_salto: float = 6.5; @export var grav: float = 14.0; @export var mouse_sens: float = 0.002
@@ -11,11 +10,11 @@ signal dano_infligido(cantidad: float)
 @onready var sis_eventos: SistemaEventos = get_tree().get_first_node_in_group("sistema_eventos") as SistemaEventos
 @onready var parry_b: BrazoParry = $Camera3D/BrazoParry; @onready var espada: EspadaJugador = get_node_or_null("Camera3D/Espada") as EspadaJugador
 var hp: float = 100.0; var t_quieto: float = 0.0; var cd_dash: float = 0.0; var t_invul_parry: float = 0.0
-var nivel: int = 1; var xp: float = 0.0; var xp_max: float = 100.0; var muerto: bool = false
+var muerto: bool = false
 var deslizando: bool = false; var altura_normal: float = 1.8; var altura_slide: float = 0.8
 var cam_y_normal: float = 1.6; var cam_y_slide: float = 0.75; var vel_slide_impulso: float = 11.5
 func _ready() -> void:
-	hp = hp_max; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; cambio_xp.emit(xp, xp_max, nivel)
+	hp = hp_max; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if col and col.shape: col.shape = col.shape.duplicate()
 	if has_node("ModeloJugador"):
 		for m in $ModeloJugador.find_children("*", "VisualInstance3D", true, false):
@@ -91,9 +90,6 @@ func recibir_dano(cantidad: float) -> void:
 	if hp <= 0.0:
 		muerto = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if audio_p: audio_p.actualizar(false, 0.0, hp_max)
-func ganar_xp() -> void:
-	xp += xp_max * maxf(0.05, 0.15 - (nivel - 1) * 0.01)
-	if xp >= xp_max:
-		xp -= xp_max; nivel += 1; xp_max *= 1.25
-		if espada: espada.recargar_por_nivel()
-	cambio_xp.emit(xp, xp_max, nivel)
+func registrar_enemigo_muerto(peso: float = 1.0) -> void:
+	if espada:
+		espada.registrar_baja(peso)

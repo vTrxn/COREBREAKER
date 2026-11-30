@@ -1,13 +1,12 @@
 class_name HUD
 extends CanvasLayer
 const PreviewArmaScript := preload("res://scripts/preview_arma.gd")
+const HudEspadasScript := preload("res://scripts/hud_espadas.gd")
 @onready var sangrado_aviso: Label = $MarginContainer/VBoxContainer/LabelSangrado
-@onready var label_nivel: Label = $MarginContainer/VBoxContainer/LabelNivel
-@onready var barra_xp: ProgressBar = $MarginContainer/VBoxContainer/BarraXP
+@onready var hud_espadas: HudEspadasScript = $MarginContainer/VBoxContainer/HudEspadas as HudEspadasScript
 @onready var label_horda: Label = find_child("LabelHorda") as Label
 @onready var label_restantes: Label = find_child("LabelRestantes") as Label
 @onready var label_municion: Label = find_child("LabelMunicion") as Label
-@onready var label_espada: Label = find_child("LabelEspada") as Label
 @onready var preview_arma: PreviewArmaScript = $MarginContainer/VBoxMunicion/PreviewArma as PreviewArmaScript
 @onready var flash_dano: ColorRect = $FlashDano
 @onready var filtro_vida: ColorRect = $FiltroVida
@@ -24,7 +23,6 @@ func _ready() -> void:
 	if p:
 		p.cambio_salud.connect(_on_salud)
 		p.alerta_sangrado.connect(_on_sangrado)
-		p.cambio_xp.connect(_on_xp)
 		if p.parry_b: p.parry_b.parry_conectado.connect(_mostrar_flash_parry)
 		if p.arma:
 			p.arma.cambio_municion.connect(_on_municion)
@@ -32,9 +30,10 @@ func _ready() -> void:
 			if preview_arma:
 				p.arma.cambio_arma.connect(preview_arma.actualizar_arma)
 				preview_arma.actualizar_arma(p.arma.arma_actual)
-		if p.espada:
-			p.espada.cambio_cargas_espada.connect(_on_espada)
-			_on_espada(p.espada.cargas, p.espada.cargas_max)
+		if p.espada and hud_espadas:
+			p.espada.cambio_progreso_espada.connect(hud_espadas.actualizar_estado)
+			p.espada.espada_cargada.connect(hud_espadas.activar_parpadeo)
+			hud_espadas.actualizar_estado(p.espada.carga_progreso, p.espada.cargas, p.espada.cargas_max)
 	if sangrado_aviso: sangrado_aviso.visible = false
 	if btn_reiniciar: btn_reiniciar.pressed.connect(func(): get_tree().reload_current_scene())
 func _on_salud(act: float, max_v: float) -> void:
@@ -78,12 +77,6 @@ func _mostrar_flash() -> void:
 func _on_sangrado(on: bool) -> void:
 	if sangrado_aviso:
 		sangrado_aviso.visible = on
-func _on_xp(act: float, max_v: float, lvl: int) -> void:
-	if label_nivel:
-		label_nivel.text = "NIVEL %d" % lvl
-	if barra_xp:
-		barra_xp.max_value = max_v
-		barra_xp.value = act
 func actualizar_horda(num: int, restantes: int) -> void:
 	if label_horda: label_horda.text = "HORDA %d" % num
 	if label_restantes: label_restantes.text = "ENEMIGOS: %d" % restantes
@@ -92,7 +85,3 @@ func mostrar_estado(titulo: String, detalle: String) -> void:
 	if label_restantes: label_restantes.text = detalle
 func _on_municion(act: int, max_v: int, rec: bool) -> void:
 	if label_municion: label_municion.text = "RECARGANDO..." if rec else ("%d / %d" % [act, max_v])
-func _on_espada(act: int, max_v: int) -> void:
-	if label_espada:
-		label_espada.text = "ESPADA [V]: %d / %d" % [act, max_v]
-		label_espada.add_theme_color_override("font_color", Color(1.0, 0.22, 0.28) if act > 0 else Color(0.5, 0.5, 0.55))

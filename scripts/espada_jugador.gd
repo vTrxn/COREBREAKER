@@ -1,29 +1,37 @@
 class_name EspadaJugador
 extends Node3D
 signal cambio_cargas_espada(actual: int, maxima: int)
+signal cambio_progreso_espada(progreso: float, cargas_actuales: int, cargas_maximas: int)
+signal espada_cargada(indice: int)
 const RANGO_CORTE := 5.2; const RANGO_CERCANO := 2.6; const DOT_CONO := 0.15
 const DANO_JEFE := 220.0; const DANO_ENEMIGO := 9999.0; const CURA_ABSORCION := 15.0
 const POS_INI := Vector3(0.56, 0.28, -0.58); const ROT_INI := Vector3(-38.0, -32.0, -28.0)
 const POS_MED := Vector3(0.02, -0.10, -0.80); const ROT_MED := Vector3(-78.0, 22.0, 52.0)
 const POS_FIN := Vector3(-0.62, -0.44, -0.54); const ROT_FIN := Vector3(-52.0, 62.0, 118.0)
 @export var cargas_max: int = 2
+@export var cargas_iniciales: int = 0
+@export var bajas_por_espada: int = 4
 @onready var modelo: Node3D = get_node_or_null("ModeloEspada") as Node3D
 @onready var luz: OmniLight3D = get_node_or_null("LuzEspada") as OmniLight3D
 @onready var audio: AudioStreamPlayer = get_node_or_null("AudioEspada") as AudioStreamPlayer
 @onready var cam: Camera3D = get_parent() as Camera3D
-var cargas: int = 2; var cortando: bool = false; var hitstop_id: int = 0; var tw_corte: Tween = null
+var cargas: int = 0; var carga_progreso: float = 0.0; var cortando: bool = false; var hitstop_id: int = 0; var tw_corte: Tween = null
 func _ready() -> void:
-	cargas = cargas_max
+	cargas = clampi(cargas_iniciales, 0, cargas_max)
+	carga_progreso = 0.0
 	if modelo: modelo.visible = false
 	if luz: luz.light_color = Color(1.0, 0.08, 0.14); luz.light_energy = 0.0
 	cambio_cargas_espada.emit(cargas, cargas_max)
+	cambio_progreso_espada.emit(carga_progreso, cargas, cargas_max)
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 func _process(delta: float) -> void:
 	if luz and luz.light_energy > 0.0: luz.light_energy = move_toward(luz.light_energy, 0.0, delta * 24.0)
 func ejecutar_corte(p: Jugador) -> void:
 	if cortando or cargas <= 0: return
-	cargas -= 1; cortando = true; cambio_cargas_espada.emit(cargas, cargas_max)
+	cargas -= 1; cortando = true
+	cambio_cargas_espada.emit(cargas, cargas_max)
+	cambio_progreso_espada.emit(carga_progreso, cargas, cargas_max)
 	if audio: audio.stop(); audio.pitch_scale = 0.72; audio.play()
 	if luz: luz.light_color = Color(1.0, 0.08, 0.14); luz.light_energy = 7.5
 	_animar_tajo()
@@ -76,7 +84,18 @@ func _aplicar_hitstop() -> void:
 	if not is_inside_tree(): Engine.time_scale = 1.0; return
 	await get_tree().create_timer(0.06, true, false, true).timeout
 	if is_inside_tree() and hitstop_id == mio: Engine.time_scale = 1.0
-func recargar_por_nivel() -> void:
-	if cargas < cargas_max:
-		cargas = mini(cargas + 1, cargas_max)
+func registrar_baja(peso: float = 1.0) -> void:
+	if cargas >= cargas_max:
+		carga_progreso = 0.0
+		return
+	var paso := maxf(0.0, peso) / float(maxi(bajas_por_espada, 1))
+	carga_progreso += paso
+	while carga_progreso >= 0.9999 and cargas < cargas_max:
+		carga_progreso = maxf(0.0, carga_progreso - 1.0)
+		var idx_llenada := cargas
+		cargas += 1
+		espada_cargada.emit(idx_llenada)
 		cambio_cargas_espada.emit(cargas, cargas_max)
+	if cargas >= cargas_max:
+		carga_progreso = 0.0
+	cambio_progreso_espada.emit(carga_progreso, cargas, cargas_max)

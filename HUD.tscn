@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dkaitkcj4eaye" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Script" uid="uid://cn0oxvjvprmb2" path="res://scripts/mira_combo.gd" id="2_mira"]
 [ext_resource type="Script" path="res://scripts/preview_arma.gd" id="3_prev"]
+[ext_resource type="Script" path="res://scripts/hud_espadas.gd" id="4_esp"]
 
 [sub_resource type="Shader" id="Shader_vida"]
 code = "shader_type canvas_item;
@@ -85,19 +86,19 @@ theme_override_constants/margin_bottom = 20
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 8
-
-[node name="LabelNivel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1209326449]
-layout_mode = 2
-text = "NIVEL 1"
-
-[node name="BarraXP" type="ProgressBar" parent="MarginContainer/VBoxContainer" unique_id=104172768]
-custom_minimum_size = Vector2(250, 10)
-layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="LabelSangrado" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1266355918]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
 text = "ALERTA: SANGRADO TERMICO"
+
+[node name="HudEspadas" type="Control" parent="MarginContainer/VBoxContainer" unique_id=1892405275]
+custom_minimum_size = Vector2(144, 76)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("4_esp")
 
 [node name="VBoxHorda" type="VBoxContainer" parent="MarginContainer" unique_id=765891167]
 layout_mode = 2
@@ -128,12 +129,6 @@ layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
 script = ExtResource("3_prev")
-
-[node name="LabelEspada" type="Label" parent="MarginContainer/VBoxMunicion" unique_id=1892405263]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.22, 0.28, 1)
-text = "ESPADA [V]: 2 / 2"
-horizontal_alignment = 2
 
 [node name="LabelMunicion" type="Label" parent="MarginContainer/VBoxMunicion" unique_id=1560260289]
 layout_mode = 2
