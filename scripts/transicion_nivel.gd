@@ -38,7 +38,10 @@ func _label(txt: String, sz: int, col: Color) -> Label:
 	_box.add_child(l); return l
 func viajar_a(ruta: String, titulo: String, subtitulo: String = "TRANSFIRIENDO UNIDAD...") -> void:
 	if _ocupado or ruta.is_empty(): return
-	_ocupado = true; visible = true; get_tree().paused = true; Engine.time_scale = 1.0
+	_ocupado = true; visible = true; get_tree().paused = true
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej: ej.resetear_tiempo()
+	else: Engine.time_scale = 1.0
 	_lbl_tit.text = titulo; _lbl_sub.text = subtitulo; _barra_fg.anchor_right = 0.0
 	_linea_top.modulate.a = 1.0; _linea_bot.modulate.a = 1.0
 	var cam := get_viewport().get_camera_3d(); var fov_orig := cam.fov if cam else 75.0

@@ -39,8 +39,10 @@ func _detonar() -> void:
 	var p := get_tree().get_first_node_in_group("jugador") as Node3D
 	if p and is_instance_valid(p):
 		var d_xz := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+		if d_xz <= radio * 3.2 and p.has_method("agregar_trauma"):
+			p.agregar_trauma(lerpf(0.42, 0.08, clampf(d_xz / (radio * 3.2), 0.0, 1.0)))
 		if d_xz <= radio and absf(p.global_position.y - global_position.y) <= 2.6 and p.has_method("recibir_dano"):
-			p.recibir_dano(dmg)
+			p.recibir_dano(dmg, global_position)
 	if escena_particulas and is_inside_tree():
 		var part := escena_particulas.instantiate() as ParticulasImpacto
 		var cont := get_tree().current_scene if get_tree().current_scene else get_parent()

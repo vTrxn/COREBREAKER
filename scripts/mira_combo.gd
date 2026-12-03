@@ -10,9 +10,11 @@ var hit_pop: float = 0.0
 var parry_pulso: float = 0.0
 var parry_flash: float = 0.0
 var parry_ref: BrazoParry = null
+var jug_ref: Jugador = null
 func _ready() -> void:
 	var jug := get_tree().get_first_node_in_group("jugador") as Jugador
 	if jug:
+		jug_ref = jug
 		jug.dano_infligido.connect(registrar_dano)
 		parry_ref = jug.parry_b
 		if parry_ref:
@@ -22,7 +24,11 @@ func registrar_dano(cantidad: float) -> void:
 	combo = minf(CAP_NIVEL * COLORES.size(), combo + maxf(0.0, cantidad) * 1.15)
 	pausa_decaer = 0.65
 	hit_pop = 1.0
+	_sincronizar_nivel_combo()
 	queue_redraw()
+func _sincronizar_nivel_combo() -> void:
+	if jug_ref and is_instance_valid(jug_ref):
+		jug_ref.nivel_combo = 0 if combo <= 0.0 else mini(COLORES.size() - 1, int(combo / CAP_NIVEL))
 func _process(delta: float) -> void:
 	var cambio := parry_ref != null and not parry_ref.can_parry
 	if hit_pop > 0.0:
@@ -39,6 +45,7 @@ func _process(delta: float) -> void:
 	elif combo > 0.0:
 		var nivel := mini(COLORES.size() - 1, int(combo / CAP_NIVEL))
 		combo = maxf(0.0, combo - (20.0 + nivel * 6.0) * delta)
+		_sincronizar_nivel_combo()
 		cambio = true
 	if cambio:
 		queue_redraw()

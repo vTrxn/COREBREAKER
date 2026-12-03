@@ -33,7 +33,8 @@ func _physics_process(delta: float) -> void:
 		p = get_tree().get_first_node_in_group("jugador") as CharacterBody3D
 		return
 	var look_target := Vector3(p.global_position.x, global_position.y, p.global_position.z)
-	look_at(look_target, Vector3.UP)
+	if global_position.distance_squared_to(look_target) > 0.04:
+		look_at(look_target, Vector3.UP)
 	if anim_player and anim_player.has_animation("Idle") and not anim_player.is_playing():
 		anim_player.play("Idle", 0.15)
 	timer_disparo -= delta
@@ -54,6 +55,7 @@ func disparar() -> void:
 	var spawn_pt := global_position + Vector3.UP * 1.0
 	get_parent().add_child(b)
 	b.global_position = spawn_pt
+	b.origen_disparo = spawn_pt
 	b.dir = (p.global_position + Vector3.UP * 1.0 - spawn_pt).normalized()
 func recibir_dano(cantidad: float) -> void:
 	if muerto: return

@@ -28,7 +28,8 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor(): velocity.y -= grav * delta
 	if not activo: move_and_slide(); return
 	if not p or not is_instance_valid(p): p = get_tree().get_first_node_in_group("jugador") as CharacterBody3D; return
-	look_at(Vector3(p.global_position.x, global_position.y, p.global_position.z), Vector3.UP)
+	var look_pt := Vector3(p.global_position.x, global_position.y, p.global_position.z)
+	if global_position.distance_squared_to(look_pt) > 0.04: look_at(look_pt, Vector3.UP)
 	var dist := global_position.distance_to(p.global_position); var dir_xz := Vector3(p.global_position.x - global_position.x, 0.0, p.global_position.z - global_position.z).normalized()
 	if escudo_mesh and escudo_activo: escudo_mesh.rotate_y(delta * 1.6)
 	if estado == 1:

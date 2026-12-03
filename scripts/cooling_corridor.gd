@@ -12,7 +12,12 @@ extends Node3D
 @onready var jugador: Jugador = get_node_or_null("Jugador") as Jugador
 var _oleadas: ControladorOleadas
 var _pos_respawn: Vector3 = Vector3(0.0, 0.35, 2.0); var _cd_respawn: float = 0.0
+var _avisos: Dictionary = {}
 func _ready() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.pausa_bloqueada = false
+		ej.contar_tiempo = true
 	if musica: musica.finished.connect(musica.play); musica.play()
 	if portal: portal.activar(false)
 	var nodo_pts := get_node_or_null("SectorReactor/PuntosSpawn")
@@ -22,9 +27,23 @@ func _ready() -> void:
 	_oleadas.estado_cambiado.connect(_mostrar_texto_hud)
 	_oleadas.oleada_superada.connect(func(_n: int): _mostrar_texto_hud("ALERTA: NUCLEO INESTABLE", "REFUERZOS ENEMIGOS EN CAMINO..."))
 	_oleadas.sector_despejado.connect(_despejar_sector_reactor)
-	_conectar_trigger("Triggers/TriggerEntrada", func(): _mostrar_texto_hud("DUCTO DE MANTENIMIENTO", "MANTEN [CTRL] PARA DESLIZARTE BAJO LA COMPUERTA"))
-	_conectar_trigger("Triggers/TriggerVapor", func(): _pos_respawn = Vector3(0.0, 0.35, -19.5); _mostrar_texto_hud("ALERTA: VALVULAS DE VAPOR", "SINCRONIZA TU AVANCE ENTRE LOS CHORROS CRIOGENICOS"))
-	_conectar_trigger("Triggers/TriggerPasarelas", func(): _pos_respawn = Vector3(0.0, 0.35, -44.2); _mostrar_texto_hud("FOSO CRIOGENICO", "USA EL PAD DE IMPULSO Y SALTO EXTENDIDO [CTRL + ESPACIO]"))
+	_conectar_trigger("Triggers/TriggerEntrada", func():
+		if not _avisos.has("entrada"):
+			_avisos["entrada"] = true
+			_mostrar_texto_hud("DUCTO DE MANTENIMIENTO", "MANTEN [CTRL] PARA DESLIZARTE BAJO LA COMPUERTA")
+	)
+	_conectar_trigger("Triggers/TriggerVapor", func():
+		_pos_respawn = Vector3(0.0, 0.35, -19.5)
+		if not _avisos.has("vapor"):
+			_avisos["vapor"] = true
+			_mostrar_texto_hud("ALERTA: VALVULAS DE VAPOR", "SINCRONIZA TU AVANCE ENTRE LOS CHORROS CRIOGENICOS")
+	)
+	_conectar_trigger("Triggers/TriggerPasarelas", func():
+		_pos_respawn = Vector3(0.0, 0.35, -44.2)
+		if not _avisos.has("pasarelas"):
+			_avisos["pasarelas"] = true
+			_mostrar_texto_hud("FOSO CRIOGENICO", "USA EL PAD DE IMPULSO Y SALTO EXTENDIDO [CTRL + ESPACIO]")
+	)
 	_conectar_trigger("Triggers/TriggerReactor", func(): _pos_respawn = Vector3(0.0, 5.2, -79.5); _oleadas.iniciar())
 	_conectar_trigger("Sector3_FosoPasarelas/ZonaToxicaFoso", func(): _respawnear_jugador(jugador))
 	_mostrar_texto_hud("SECTOR 02: ENFRIAMIENTO", "ATRAVIESA LOS DUCTOS HACIA EL NUCLEO")

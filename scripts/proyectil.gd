@@ -6,6 +6,7 @@ extends Area3D
 @export var escena_particulas: PackedScene = preload("res://ParticulasImpacto.tscn")
 @onready var mesh: MeshInstance3D = $MeshInstance3D
 var dir: Vector3 = Vector3.FORWARD
+var origen_disparo: Vector3 = Vector3.INF
 var t_vida: float = 5.0
 var parreado: bool = false
 var impactado: bool = false
@@ -73,7 +74,7 @@ func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> v
 			return
 		impactado = true
 		if cuerpo.has_method("recibir_dano"):
-			cuerpo.recibir_dano(dmg)
+			cuerpo.recibir_dano(dmg, origen_disparo if origen_disparo != Vector3.INF else global_position)
 		queue_free()
 	elif cuerpo is StaticBody3D and not atraviesa_todo:
 		impactado = true

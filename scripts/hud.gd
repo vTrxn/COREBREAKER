@@ -35,7 +35,11 @@ func _ready() -> void:
 			p.espada.espada_cargada.connect(hud_espadas.activar_parpadeo)
 			hud_espadas.actualizar_estado(p.espada.carga_progreso, p.espada.cargas, p.espada.cargas_max)
 	if sangrado_aviso: sangrado_aviso.visible = false
-	if btn_reiniciar: btn_reiniciar.pressed.connect(func(): get_tree().reload_current_scene())
+	if btn_reiniciar: btn_reiniciar.pressed.connect(func():
+		var ej := get_node_or_null("/root/EstadoJuego")
+		if ej: ej.resetear_tiempo()
+		get_tree().reload_current_scene()
+	)
 func _on_salud(act: float, max_v: float) -> void:
 	var ratio := clampf(act / maxf(max_v, 1.0), 0.0, 1.0)
 	if filtro_vida:

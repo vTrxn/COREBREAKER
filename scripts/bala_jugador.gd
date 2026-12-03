@@ -1,17 +1,37 @@
 class_name BalaJugador
 extends Area3D
+
 @export var vel: float = 135.0
 @export var dmg: float = 25.0
 @export var rango_max: float = 30.0
 @export var escena_particulas: PackedScene = preload("res://ParticulasImpacto.tscn")
+
 var dir: Vector3 = Vector3.FORWARD
 var dist_viajada: float = 0.0
 var p: CharacterBody3D = null
 var impactado: bool = false
+var perforaciones: int = 0
+var es_fuerte: bool = false
+var con_luz_impacto: bool = true
+var color_personalizado: Color = Color(0.0, 0.0, 0.0, 0.0)
+var _golpeados: Array[RID] = []
+
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 16
 	body_entered.connect(_on_hit)
+	if color_personalizado.a > 0.01:
+		var m := get_node_or_null("MeshCubo") as MeshInstance3D
+		if m:
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = color_personalizado
+			m.material_override = mat
+		var l := get_node_or_null("LuzBala") as OmniLight3D
+		if l:
+			l.light_color = color_personalizado
+			l.light_energy = 3.2
+
 func _physics_process(delta: float) -> void:
 	if impactado:
 		return
@@ -21,29 +41,45 @@ func _physics_process(delta: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(pos_ant, pos_sig, collision_mask)
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
+	if not _golpeados.is_empty():
+		query.exclude = _golpeados
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit:
 		_procesar_impacto(hit.collider, hit.position, hit.normal)
-		return
+		if impactado:
+			return
 	global_position = pos_sig
 	dist_viajada += paso
 	if dist_viajada >= rango_max:
 		queue_free()
+
 func _on_hit(cuerpo: Node) -> void:
 	if not impactado:
 		_procesar_impacto(cuerpo, global_position, -dir)
+
 func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> void:
 	if impactado:
 		return
-	impactado = true
+	if cuerpo is CollisionObject3D:
+		var rid := (cuerpo as CollisionObject3D).get_rid()
+		if rid in _golpeados:
+			return
+		_golpeados.append(rid)
+
 	if cuerpo and cuerpo.is_in_group("enemigos"):
 		if cuerpo.has_method("recibir_dano"):
 			cuerpo.recibir_dano(dmg)
 		if p and p.has_method("notificar_impacto"):
-			p.notificar_impacto(pos_hit, dmg)
-		var col := Color(0.68, 0.28, 1.0, 1.0) if cuerpo is Torreta else Color(0.15, 1.0, 0.3, 1.0)
+			p.notificar_impacto(pos_hit, dmg, es_fuerte)
+		var col := color_personalizado if color_personalizado.a > 0.01 else (Color(0.68, 0.28, 1.0, 1.0) if cuerpo is Torreta else Color(0.15, 1.0, 0.3, 1.0))
 		_crear_particulas(pos_hit, normal_hit, col)
+		if perforaciones > 0:
+			perforaciones -= 1
+			dmg *= 0.82
+			return
+	impactado = true
 	queue_free()
+
 func _crear_particulas(pos_hit: Vector3, normal_hit: Vector3, col: Color) -> void:
 	if not escena_particulas:
 		return
@@ -52,4 +88,4 @@ func _crear_particulas(pos_hit: Vector3, normal_hit: Vector3, col: Color) -> voi
 	var spawn_pos := pos_hit + n * 0.05
 	part.position = spawn_pos
 	get_tree().current_scene.add_child(part)
-	part.activar(spawn_pos, n, col)
+	part.activar(spawn_pos, n, col, con_luz_impacto)

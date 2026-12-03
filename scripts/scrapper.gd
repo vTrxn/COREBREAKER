@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
 		_actualizar_telegrafo(); timer_golpe -= delta
 		if timer_golpe <= 0.0:
 			atacando = false
-			if dist <= rango_golpe and dy <= 1.8 and player.has_method("recibir_dano"): player.recibir_dano(dmg_golpe)
+			if dist <= rango_golpe and dy <= 1.8 and player.has_method("recibir_dano"): player.recibir_dano(dmg_golpe, global_position)
 	elif (dist > rango_ataque or dy > 1.6) and dist_dest > 0.3:
 		if (anim_player and anim_player.current_animation == "Ataque" and anim_player.is_playing()) or dist_dest <= 0.25: _frenar(delta, 6.0)
 		else:

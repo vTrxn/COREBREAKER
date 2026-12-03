@@ -52,6 +52,9 @@ func _on_body_entered(body: Node3D) -> void:
 	if not activo or _disparado or not body.is_in_group("jugador"): return
 	if "muerto" in body and body.muerto: return
 	_disparado = true
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.guardar_estado_jugador(body)
 	if _luz: _luz.light_energy = 6.5
 	var tn := get_node_or_null("/root/TransicionNivel")
 	if tn and tn.has_method("viajar_a"): tn.viajar_a(escena_destino, titulo_sector, subtitulo)

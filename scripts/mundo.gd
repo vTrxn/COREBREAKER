@@ -10,8 +10,14 @@ extends Node3D
 @onready var portal: PortalNivel = get_node_or_null("TunelParkour/PlataformaMeta/PortalTP") as PortalNivel
 @onready var jugador: Jugador = get_node_or_null("Jugador") as Jugador
 var _oleadas: ControladorOleadas; var _zona_despejada: bool = false; var _nivel_completado: bool = false
-var _pos_respawn: Vector3 = Vector3(0.0, 0.4, 10.0); var _cp2_activo: bool = false; var _cd_respawn: float = 0.0
+var _pos_respawn: Vector3 = Vector3(0.0, 0.4, 10.0); var _cp2_activo: bool = false; var _slide_avisado: bool = false; var _cd_respawn: float = 0.0
 func _ready() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.pausa_bloqueada = false
+		if not ej.partida_iniciada:
+			ej.iniciar_nueva_partida()
+		ej.contar_tiempo = true
 	mus.finished.connect(mus.play); mus.play()
 	if portal: portal.activar(false)
 	_oleadas = ControladorOleadas.new(); add_child(_oleadas)
@@ -22,7 +28,11 @@ func _ready() -> void:
 	_conectar_area("Triggers/TriggerArena", func(_b: Node3D): _oleadas.iniciar())
 	_conectar_area("Triggers/TriggerSalida", _on_entrar_salida)
 	_conectar_area("Triggers/TriggerCheckpoint2", _on_checkpoint2)
-	_conectar_area("Triggers/TriggerSlide", func(_b: Node3D): _hud_txt("COMPUERTA DE MANTENIMIENTO", "MANTEN [CTRL] PARA DESLIZARTE POR DEBAJO"))
+	_conectar_area("Triggers/TriggerSlide", func(_b: Node3D):
+		if not _slide_avisado:
+			_slide_avisado = true
+			_hud_txt("COMPUERTA DE MANTENIMIENTO", "MANTEN [CTRL] PARA DESLIZARTE POR DEBAJO")
+	)
 	_conectar_area("Triggers/ZonaCaidaTunel", _respawnear_jugador)
 	_hud_txt("SECTOR 01: REACTOR", "CRUZA EL PASILLO AL NUCLEO")
 func _physics_process(delta: float) -> void:

@@ -18,6 +18,13 @@ const PTS_APOYO := [Vector3(-10.5, 0.3, -8.5), Vector3(10.5, 0.3, -8.5), Vector3
 var _iniciado: bool = false; var _escudo_activo: bool = false; var _derrotado: bool = false
 var _t_spawn: float = 0.0; var _sb_f1: StyleBoxFlat; var _sb_f2: StyleBoxFlat; var _sb_esc: StyleBoxFlat
 func _ready() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.pausa_bloqueada = false
+		ej.contar_tiempo = true
+	var jug := get_node_or_null("Jugador") as Jugador
+	if jug and jug.espada:
+		jug.espada.garantizar_carga_minima(1)
 	if musica: musica.finished.connect(musica.play); musica.play()
 	if portal: portal.activar(false)
 	if boss_hud: boss_hud.visible = false

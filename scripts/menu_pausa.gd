@@ -20,14 +20,23 @@ func _ready() -> void:
 		btn_salir.pressed.connect(_on_salir)
 	if slider_vol:
 		slider_vol.value_changed.connect(_on_volumen_cambiado)
-		var db_act := AudioServer.get_bus_volume_db(bus_idx)
-		var lin_act := db_to_linear(db_act) if not AudioServer.is_bus_mute(bus_idx) else 0.0
-		slider_vol.value = lin_act
+		var ej := get_node_or_null("/root/EstadoJuego")
+		var lin_act: float = ej.volumen_master if ej else (db_to_linear(AudioServer.get_bus_volume_db(bus_idx)) if not AudioServer.is_bus_mute(bus_idx) else 0.0)
+		slider_vol.set_value_no_signal(lin_act)
 		_actualizar_texto_volumen(lin_act)
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		alternar_pausa()
-		get_viewport().set_input_as_handled()
+		if _pausa_permitida():
+			alternar_pausa()
+			get_viewport().set_input_as_handled()
+func _pausa_permitida() -> bool:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej and (ej.intro_activa or ej.pausa_bloqueada):
+		return false
+	var jug := get_tree().get_first_node_in_group("jugador")
+	if jug and "muerto" in jug and jug.muerto:
+		return false
+	return true
 func alternar_pausa() -> void:
 	var nueva_pausa := not get_tree().paused
 	get_tree().paused = nueva_pausa
@@ -43,15 +52,22 @@ func _on_reanudar() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _on_reiniciar() -> void:
 	get_tree().paused = false
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.resetear_tiempo()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	get_tree().reload_current_scene()
 func _on_salir() -> void:
 	get_tree().quit()
 func _on_volumen_cambiado(val: float) -> void:
-	var silencio := val <= 0.001
-	AudioServer.set_bus_mute(bus_idx, silencio)
-	if not silencio:
-		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(val))
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.set_volumen_master(val)
+	else:
+		var silencio := val <= 0.001
+		AudioServer.set_bus_mute(bus_idx, silencio)
+		if not silencio:
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(val))
 	_actualizar_texto_volumen(val)
 func _actualizar_texto_volumen(val: float) -> void:
 	if label_vol:
