@@ -1,8 +1,8 @@
 class_name PortalNivel
 extends Area3D
 @export var escena_destino: String = "res://CoolingCorridor.tscn"
-@export var titulo_sector: String = "SECTOR 02 // CORREDOR CRIOGENICO"
-@export var subtitulo: String = "ESTABILIZA EL NUCLEO DE ENFRIAMIENTO"
+@export var titulo_sector: String = "SECTOR 02: CORREDOR DE ENFRIAMIENTO"
+@export var subtitulo: String = "Estabiliza el nucleo de enfriamiento"
 @export var radio_portal: float = 1.9
 @export var activo: bool = true
 var _disparado: bool = false; var _t: float = 0.0

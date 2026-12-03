@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://cn0oxvjvprmb2" path="res://scripts/mira_combo.gd" id="2_mira"]
 [ext_resource type="Script" path="res://scripts/preview_arma.gd" id="3_prev"]
 [ext_resource type="Script" path="res://scripts/hud_espadas.gd" id="4_esp"]
+[ext_resource type="Script" path="res://scripts/hud_estado_vital.gd" id="5_vit"]
 
 [sub_resource type="Shader" id="Shader_vida"]
 code = "shader_type canvas_item;
@@ -14,25 +15,16 @@ void fragment() {
 	vec4 col = texture(screen_tex, SCREEN_UV);
 	float d = clamp(1.0 - ratio, 0.0, 1.0);
 	float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 gray = mix(col.rgb, vec3(lum), clamp(d * 1.15, 0.0, 1.0));
+	vec3 gray = mix(col.rgb, vec3(lum), clamp(d * 0.85, 0.0, 0.85));
 	float dist = length(SCREEN_UV - vec2(0.5)) * 1.4142;
-	float edge = mix(0.95, 0.08, d);
-	float vig = smoothstep(edge, edge + 0.5, dist) * clamp(d * 1.35, 0.0, 1.0);
-	float dark = mix(1.0, 0.14, clamp((d - 0.75) / 0.25, 0.0, 1.0));
-	COLOR = vec4(gray * (1.0 - vig) * dark, 1.0);
+	float edge = mix(0.95, 0.25, d);
+	float vig = smoothstep(edge, edge + 0.45, dist) * clamp(d * 0.9, 0.0, 0.85);
+	COLOR = vec4(gray * (1.0 - vig), 1.0);
 }"
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vida"]
 shader = SubResource("Shader_vida")
 shader_parameter/ratio = 1.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_btn_reiniciar"]
-bg_color = Color(0.11, 0.13, 0.17, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.9, 0.16, 0.16, 1)
 
 [node name="HUD" type="CanvasLayer" unique_id=1637006804]
 script = ExtResource("1_hud")
@@ -54,7 +46,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.85, 0.05, 0.05, 0)
+color = Color(0.88, 0.14, 0.12, 0)
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=1995296298]
 anchors_preset = 15
@@ -65,7 +57,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="Mira" type="Control" parent="CenterContainer" unique_id=219333142]
-custom_minimum_size = Vector2(180, 96)
+custom_minimum_size = Vector2(220, 160)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2_mira")
@@ -77,95 +69,119 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 20
+theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 22
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1148725478]
+[node name="VBoxIzquierda" type="VBoxContainer" parent="MarginContainer" unique_id=1148725478]
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 8
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="LabelSangrado" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1266355918]
+[node name="PanelSangrado" type="PanelContainer" parent="MarginContainer/VBoxIzquierda" unique_id=1266355917]
+visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.2, 0.2, 1)
-text = "ALERTA: SANGRADO TERMICO"
+size_flags_horizontal = 0
+mouse_filter = 2
 
-[node name="HudEspadas" type="Control" parent="MarginContainer/VBoxContainer" unique_id=1892405275]
-custom_minimum_size = Vector2(144, 76)
+[node name="LabelSangrado" type="Label" parent="MarginContainer/VBoxIzquierda/PanelSangrado" unique_id=1266355918]
+layout_mode = 2
+text = "SANGRADO TERMICO: INFLIGE DANO"
+
+[node name="HudEspadas" type="Control" parent="MarginContainer/VBoxIzquierda" unique_id=1892405275]
+custom_minimum_size = Vector2(236, 72)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 script = ExtResource("4_esp")
 
-[node name="VBoxHorda" type="VBoxContainer" parent="MarginContainer" unique_id=765891167]
+[node name="HudEstadoVital" type="Control" parent="MarginContainer/VBoxIzquierda" unique_id=1892405276]
+custom_minimum_size = Vector2(236, 82)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("5_vit")
+
+[node name="PanelHorda" type="PanelContainer" parent="MarginContainer" unique_id=765891166]
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 0
+mouse_filter = 2
 
-[node name="LabelHorda" type="Label" parent="MarginContainer/VBoxHorda" unique_id=1737559045]
+[node name="VBoxHorda" type="VBoxContainer" parent="MarginContainer/PanelHorda" unique_id=765891167]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.717647, 0.0117647, 1)
-text = "HORDA 1"
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="LabelHorda" type="Label" parent="MarginContainer/PanelHorda/VBoxHorda" unique_id=1737559045]
+layout_mode = 2
+text = "SECTOR 01: REACTOR"
 horizontal_alignment = 2
 
-[node name="LabelRestantes" type="Label" parent="MarginContainer/VBoxHorda" unique_id=1080071944]
+[node name="LabelRestantes" type="Label" parent="MarginContainer/PanelHorda/VBoxHorda" unique_id=1080071944]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
-text = "ENEMIGOS: 0"
+text = "Cruza el pasillo al nucleo"
 horizontal_alignment = 2
 
 [node name="VBoxMunicion" type="VBoxContainer" parent="MarginContainer" unique_id=504541195]
 layout_mode = 2
 size_flags_horizontal = 8
 size_flags_vertical = 8
-theme_override_constants/separation = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
 
 [node name="PreviewArma" type="Control" parent="MarginContainer/VBoxMunicion" unique_id=1892405270]
-custom_minimum_size = Vector2(148, 76)
+custom_minimum_size = Vector2(236, 96)
 layout_mode = 2
 size_flags_horizontal = 8
 mouse_filter = 2
 script = ExtResource("3_prev")
 
-[node name="LabelMunicion" type="Label" parent="MarginContainer/VBoxMunicion" unique_id=1560260289]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.717647, 0.0117647, 1)
-text = "8 / 8"
-horizontal_alignment = 2
-
-[node name="MuerteBox" type="VBoxContainer" parent="." unique_id=1857987028]
+[node name="MuerteOverlay" type="ColorRect" parent="." unique_id=1857987027]
 visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -80.0
-offset_right = 220.0
-offset_bottom = 80.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 20
+color = Color(0.047, 0.051, 0.055, 0.88)
+
+[node name="CenterMuerte" type="CenterContainer" parent="MuerteOverlay" unique_id=1857987028]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelMuerte" type="PanelContainer" parent="MuerteOverlay/CenterMuerte" unique_id=1857987029]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+
+[node name="VBoxMuerte" type="VBoxContainer" parent="MuerteOverlay/CenterMuerte/PanelMuerte" unique_id=1857987030]
+layout_mode = 2
+theme_override_constants/separation = 14
 alignment = 1
 
-[node name="LabelGameOver" type="Label" parent="MuerteBox" unique_id=1827524824]
+[node name="LabelGameOver" type="Label" parent="MuerteOverlay/CenterMuerte/PanelMuerte/VBoxMuerte" unique_id=1827524824]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.12, 0.12, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 64
-text = "GAME OVER"
+text = "UNIDAD DESACTIVADA"
 horizontal_alignment = 1
 
-[node name="BtnReiniciar" type="Button" parent="MuerteBox" unique_id=720668682]
-custom_minimum_size = Vector2(200, 48)
+[node name="LabelSubMuerte" type="Label" parent="MuerteOverlay/CenterMuerte/PanelMuerte/VBoxMuerte" unique_id=1827524825]
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.96, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBox_btn_reiniciar")
-text = "REINICIAR"
+text = "Sin integridad estructural en el sector actual."
+horizontal_alignment = 1
+
+[node name="BtnReiniciar" type="Button" parent="MuerteOverlay/CenterMuerte/PanelMuerte/VBoxMuerte" unique_id=720668682]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "REINTENTAR SECTOR"
+
+[node name="BtnMenu" type="Button" parent="MuerteOverlay/CenterMuerte/PanelMuerte/VBoxMuerte" unique_id=720668683]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "MENU PRINCIPAL"

@@ -29,6 +29,7 @@
 [ext_resource type="PackedScene" uid="uid://2toicsmvlfx1" path="res://modelos/marco_extraccion_epico.glb" id="glb_marco"]
 [ext_resource type="PackedScene" uid="uid://bguffvh8m8pmq" path="res://modelos/jumppad_octagon_scifi.glb" id="glb_pad"]
 [ext_resource type="PackedScene" uid="uid://cccaflqjbusxv" path="res://modelos/pilar_nucleo_tartarus.glb" id="glb_pilar"]
+[ext_resource type="Script" path="res://scripts/boss_hud.gd" id="script_boss_hud"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_tartarus"]
 panorama = ExtResource("18_tcielo")
@@ -261,32 +262,6 @@ size = Vector3(6.8, 4.8, 0.28)
 
 [sub_resource type="BoxShape3D" id="BShape_24"]
 size = Vector3(6.8, 4.8, 0.28)
-
-[sub_resource type="StyleBoxFlat" id="SB_panel_boss"]
-bg_color = Color(0.05, 0.05, 0.08, 0.86)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.72, 0.02, 0.9)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="SB_barra_bg"]
-bg_color = Color(0.1, 0.1, 0.14, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[sub_resource type="StyleBoxFlat" id="SB_barra_fill"]
-bg_color = Color(1, 0.72, 0.02, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
 
 [node name="CustodioArena" type="Node3D" unique_id=1208747706]
 script = ExtResource("1_arena")
@@ -1031,41 +1006,15 @@ subtitulo = "ASCENDIENDO AL DESIERTO EXTERIOR..."
 [node name="BossHUD" type="CanvasLayer" parent="." unique_id=165477604]
 layer = 10
 
-[node name="Panel" type="PanelContainer" parent="BossHUD" unique_id=411089772]
-anchors_preset = -1
-anchor_left = 0.36
-anchor_right = 0.36
-anchor_bottom = 0.025
-offset_left = -210.0
-offset_top = 16.0
-offset_right = 210.0
-offset_bottom = 67.8
+[node name="BossBarraControl" type="Control" parent="BossHUD" unique_id=411089772]
+layout_mode = 3
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -290.0
+offset_top = 18.0
+offset_right = 290.0
+offset_bottom = 104.0
 grow_horizontal = 2
-theme_override_styles/panel = SubResource("SB_panel_boss")
-
-[node name="VBox" type="VBoxContainer" parent="BossHUD/Panel" unique_id=1833426720]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="LabelNombre" type="Label" parent="BossHUD/Panel/VBox" unique_id=1215466280]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 15
-text = "CUSTODIO ALPHA — CENTINELA DEL NUCLEO"
-horizontal_alignment = 1
-
-[node name="LabelFase" type="Label" parent="BossHUD/Panel/VBox" unique_id=1027299419]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.72, 0.02, 1)
-theme_override_font_sizes/font_size = 12
-text = "FASE I — CENTINELA BALISTICO"
-horizontal_alignment = 1
-
-[node name="BarraVida" type="ProgressBar" parent="BossHUD/Panel/VBox" unique_id=2145592551]
-custom_minimum_size = Vector2(400, 16)
-layout_mode = 2
-theme_override_styles/background = SubResource("SB_barra_bg")
-theme_override_styles/fill = SubResource("SB_barra_fill")
-max_value = 4500.0
-value = 4500.0
-show_percentage = false
+mouse_filter = 2
+script = ExtResource("script_boss_hud")

@@ -1,0 +1,192 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/menu_principal.gd" id="1_menu"]
+[ext_resource type="Script" path="res://scripts/intro_godot.gd" id="2_intro"]
+[ext_resource type="AudioStream" path="res://audio/musica_nivel.mp3" id="3_mus"]
+[ext_resource type="PackedScene" path="res://modelos/custodio_corebreaker.glb" id="4_cust"]
+[ext_resource type="PackedScene" path="res://modelos/altar_custodio.glb" id="5_altar"]
+[ext_resource type="PackedScene" path="res://modelos/pilar_nucleo_tartarus.glb" id="6_pilar"]
+
+[sub_resource type="Environment" id="Env_menu"]
+background_mode = 1
+background_color = Color(0.047, 0.051, 0.055, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.16, 0.14, 0.13, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.09, 0.08, 0.07, 1)
+fog_density = 0.045
+
+[sub_resource type="StandardMaterial3D" id="Mat_suelo_menu"]
+albedo_color = Color(0.11, 0.12, 0.13, 1)
+metallic = 0.65
+roughness = 0.48
+
+[sub_resource type="PlaneMesh" id="Plane_menu"]
+material = SubResource("Mat_suelo_menu")
+size = Vector2(36, 36)
+
+[sub_resource type="StandardMaterial3D" id="Mat_chispa"]
+shading_mode = 0
+albedo_color = Color(0.92, 0.62, 0.14, 0.85)
+
+[sub_resource type="BoxMesh" id="Mesh_chispa"]
+material = SubResource("Mat_chispa")
+size = Vector3(0.04, 0.04, 0.04)
+
+[node name="MenuPrincipal" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_menu")
+
+[node name="MusicaMenu" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_mus")
+volume_db = -16.0
+
+[node name="Escenario3D" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="Escenario3D"]
+transform = Transform3D(0.95, 0, -0.31, 0, 1, 0, 0.31, 0, 0.95, -1.6, 2.35, 1.4)
+fov = 52.0
+
+[node name="Suelo" type="MeshInstance3D" parent="Escenario3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6)
+mesh = SubResource("Plane_menu")
+
+[node name="Altar" parent="Escenario3D" instance=ExtResource("5_altar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, -6.8)
+
+[node name="CustodioSilueta" parent="Escenario3D" instance=ExtResource("4_cust")]
+transform = Transform3D(-0.92, 0, 0.39, 0, 1, 0, -0.39, 0, -0.92, 1.4, 0.45, -6.8)
+
+[node name="PilarIzq" parent="Escenario3D" instance=ExtResource("6_pilar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -9.5)
+
+[node name="PilarDer" parent="Escenario3D" instance=ExtResource("6_pilar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -9.5)
+
+[node name="LuzAmbar" type="OmniLight3D" parent="Escenario3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 4.2, -9.6)
+light_color = Color(0.94, 0.62, 0.14, 1)
+light_energy = 5.4
+omni_range = 18.0
+
+[node name="LuzFrente" type="DirectionalLight3D" parent="Escenario3D"]
+transform = Transform3D(0.86, -0.25, 0.44, 0, 0.87, 0.49, -0.51, -0.42, 0.75, 0, 10, 6)
+light_color = Color(0.76, 0.8, 0.86, 1)
+light_energy = 0.42
+
+[node name="Chispas" type="CPUParticles3D" parent="Escenario3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0.6, -6.8)
+amount = 36
+lifetime = 4.5
+mesh = SubResource("Mesh_chispa")
+emission_shape = 3
+emission_box_extents = Vector3(6, 0.4, 5)
+direction = Vector3(0.1, 1, 0)
+spread = 16.0
+gravity = Vector3(0, 0.08, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 1.1
+
+[node name="UI" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="HBoxRoot" type="HBoxContainer" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="PanelIzq" type="PanelContainer" parent="UI/HBoxRoot"]
+custom_minimum_size = Vector2(390, 0)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBoxMenu" type="VBoxContainer" parent="UI/HBoxRoot/PanelIzq"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LabelTitulo" type="Label" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "COREBREAKER"
+
+[node name="LabelSub" type="Label" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "Complejo de contencion subterraneo"
+
+[node name="EspacioTop" type="Control" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+
+[node name="BtnJugar" type="Button" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+text = "INICIAR PARTIDA"
+
+[node name="BtnSectores" type="Button" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "SELECCIONAR SECTOR"
+
+[node name="BtnControles" type="Button" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "CONTROLES"
+
+[node name="BtnAjustes" type="Button" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "AJUSTES"
+
+[node name="EspacioBot" type="Control" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BtnSalir" type="Button" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "SALIR"
+
+[node name="LabelPie" type="Label" parent="UI/HBoxRoot/PanelIzq/VBoxMenu"]
+layout_mode = 2
+text = "N.P.I.  |  Godot 4"
+
+[node name="AreaDerecha" type="MarginContainer" parent="UI/HBoxRoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 42
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 42
+
+[node name="PanelDetalle" type="PanelContainer" parent="UI/HBoxRoot/AreaDerecha"]
+visible = false
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+
+[node name="VBoxDet" type="VBoxContainer" parent="UI/HBoxRoot/AreaDerecha/PanelDetalle"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HBoxHead" type="HBoxContainer" parent="UI/HBoxRoot/AreaDerecha/PanelDetalle/VBoxDet"]
+layout_mode = 2
+
+[node name="LabelDetTitulo" type="Label" parent="UI/HBoxRoot/AreaDerecha/PanelDetalle/VBoxDet/HBoxHead"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "DETALLE"
+
+[node name="BtnCerrar" type="Button" parent="UI/HBoxRoot/AreaDerecha/PanelDetalle/VBoxDet/HBoxHead"]
+layout_mode = 2
+text = "CERRAR"
+
+[node name="Contenido" type="VBoxContainer" parent="UI/HBoxRoot/AreaDerecha/PanelDetalle/VBoxDet"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="IntroGodot" type="CanvasLayer" parent="."]
+script = ExtResource("2_intro")

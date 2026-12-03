@@ -1,21 +1,11 @@
 extends Control
 
 const TEX_ESPADA: Texture2D = preload("res://texturas/sword.png")
-const COLORES_PARPADEO: Array[Color] = [
-	Color(0.15, 0.95, 1.0, 1.0),
-	Color(1.0, 0.22, 0.58, 1.0),
-	Color(1.0, 0.88, 0.15, 1.0),
-	Color(0.22, 1.0, 0.38, 1.0),
-	Color(1.0, 0.32, 0.15, 1.0),
-	Color(0.74, 0.35, 1.0, 1.0),
-]
 
-const TAM_ESPADA: float = 54.0
+const TAM_ESPADA: float = 42.0
 const ESPACIO_ESPADAS: float = 10.0
-const ALTURA_BARRA: float = 10.0
-const SEPARACION_BARRA: float = 6.0
-const DURACION_PARPADEO: float = 3.2
-const VEL_PARPADEO: float = 11.0
+const ALTURA_BARRA: float = 7.0
+const DURACION_PARPADEO: float = 1.6
 
 var cargas: int = 0
 var cargas_max: int = 2
@@ -29,7 +19,8 @@ var _tex_relleno: ImageTexture = null
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	custom_minimum_size = Vector2(TAM_ESPADA * 2.0 + ESPACIO_ESPADAS + 26.0, TAM_ESPADA + SEPARACION_BARRA + ALTURA_BARRA + 6.0)
+	custom_minimum_size = Vector2(236.0, 72.0)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preparar_texturas_espada()
 
 func actualizar_estado(progreso: float, act: int, max_v: int) -> void:
@@ -56,7 +47,7 @@ func _process(delta: float) -> void:
 
 	var objetivo := 1.0 if cargas >= cargas_max else progreso_obj
 	if not is_equal_approx(progreso_visual, objetivo):
-		progreso_visual = move_toward(progreso_visual, objetivo, delta * 2.4)
+		progreso_visual = move_toward(progreso_visual, objetivo, delta * 2.6)
 		necesita_redibujar = true
 
 	for i in range(flash_timers.size()):
@@ -94,7 +85,6 @@ func _preparar_texturas_espada() -> void:
 	if max_x < min_x or max_y < min_y:
 		return
 
-	# 1px transparent padding around bounding box so flood-fill covers all exterior pixels.
 	var cw := (max_x - min_x + 1) + 2
 	var ch := (max_y - min_y + 1) + 2
 	var ox := min_x - 1
@@ -134,9 +124,7 @@ func _preparar_texturas_espada() -> void:
 		for cx in range(cw):
 			var idx := cy * cw + cx
 			if solido[idx] == 1:
-				var sx := ox + cx
-				var sy := oy + cy
-				var a := src.get_pixel(sx, sy).a
+				var a := src.get_pixel(ox + cx, oy + cy).a
 				img_borde.set_pixel(cx, cy, Color(1.0, 1.0, 1.0, a))
 			elif exterior[idx] == 0:
 				img_relleno.set_pixel(cx, cy, Color(1.0, 1.0, 1.0, 1.0))
@@ -145,37 +133,32 @@ func _preparar_texturas_espada() -> void:
 	_tex_relleno = ImageTexture.create_from_image(img_relleno)
 
 func _draw() -> void:
-	var ancho_espadas := TAM_ESPADA * float(cargas_max) + ESPACIO_ESPADAS * float(maxi(0, cargas_max - 1))
+	var col_izq := EstiloUI.OPERATIVO if cargas > 0 else EstiloUI.BORDE
+	EstiloUI.dibujar_placa_chaflan(self, Rect2(Vector2.ZERO, size), 10.0, EstiloUI.PLACA, EstiloUI.BORDE, col_izq)
+
+	var f_tit := EstiloUI.fuente_titulo()
+	var f_dat := EstiloUI.fuente_datos()
+
 	for i in range(cargas_max):
-		var sx := float(i) * (TAM_ESPADA + ESPACIO_ESPADAS)
-		var sy := 2.0
-		_dibujar_espada(i, Rect2(sx, sy, TAM_ESPADA, TAM_ESPADA))
+		var sx := 14.0 + float(i) * (TAM_ESPADA + ESPACIO_ESPADAS)
+		_dibujar_espada(i, Rect2(sx, 10.0, TAM_ESPADA, TAM_ESPADA))
 
-	var bar_y := 2.0 + TAM_ESPADA + SEPARACION_BARRA
-	var bar_rect := Rect2(0.0, bar_y, ancho_espadas, ALTURA_BARRA)
+	var info_x := 14.0 + float(cargas_max) * (TAM_ESPADA + ESPACIO_ESPADAS) + 6.0
+	var info_w := maxf(60.0, size.x - info_x - 12.0)
+	draw_string(f_tit, Vector2(info_x, 22.0), "FILO [V]", HORIZONTAL_ALIGNMENT_LEFT, info_w, 11, EstiloUI.TEXTO_SEC)
+	var estado := "LISTO %d/%d" % [cargas, cargas_max] if cargas > 0 else "CARGANDO"
+	draw_string(f_dat, Vector2(info_x, 38.0), estado, HORIZONTAL_ALIGNMENT_LEFT, info_w, 13, EstiloUI.OPERATIVO if cargas > 0 else EstiloUI.TEXTO)
+
+	var bar_rect := Rect2(14.0, size.y - 14.0, size.x - 28.0, ALTURA_BARRA)
 	var fill_frac := 1.0 if cargas >= cargas_max else clampf(progreso_visual, 0.0, 1.0)
-
-	draw_rect(Rect2(bar_rect.position - Vector2.ONE, bar_rect.size + Vector2(2.0, 2.0)), Color(0.02, 0.03, 0.05, 0.95))
-	draw_rect(bar_rect, Color(0.07, 0.10, 0.13, 0.88))
-
+	draw_rect(bar_rect, EstiloUI.FONDO)
 	if fill_frac > 0.001:
-		var fw := bar_rect.size.x * fill_frac
-		var col_barra := Color(0.14, 0.92, 0.34, 1.0)
-		var col_brillo := Color(0.55, 1.0, 0.68, 0.85)
-		draw_rect(Rect2(bar_rect.position.x, bar_rect.position.y, fw, bar_rect.size.y), col_barra)
-		draw_rect(Rect2(bar_rect.position.x, bar_rect.position.y, fw, 2.0), col_brillo)
-
-	var fuente := get_theme_default_font()
-	if fuente:
-		var pos_txt := Vector2(ancho_espadas + 6.0, bar_y + ALTURA_BARRA - 1.0)
-		var col_txt := Color(0.32, 1.0, 0.55, 0.95) if cargas > 0 else Color(0.58, 0.64, 0.70, 0.85)
-		draw_string_outline(fuente, pos_txt, "[V]", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.02, 0.03, 0.05, 0.95))
-		draw_string(fuente, pos_txt, "[V]", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col_txt)
+		draw_rect(Rect2(bar_rect.position.x, bar_rect.position.y, bar_rect.size.x * fill_frac, bar_rect.size.y), EstiloUI.OPERATIVO)
 
 func _dibujar_espada(indice: int, rect: Rect2) -> void:
 	if not _tex_borde or not _tex_relleno:
 		if TEX_ESPADA:
-			draw_texture_rect(TEX_ESPADA, rect, false, Color.WHITE if indice < cargas else Color(0.4, 0.4, 0.4, 0.7))
+			draw_texture_rect(TEX_ESPADA, rect, false, EstiloUI.OPERATIVO if indice < cargas else EstiloUI.BORDE)
 		return
 
 	var llena := indice < cargas
@@ -184,24 +167,16 @@ func _dibujar_espada(indice: int, rect: Rect2) -> void:
 
 	var draw_rect_final := rect
 	if parpadeando:
-		var pulso := 0.5 + 0.5 * sin(_t_anim * 22.0)
-		var extra := 3.0 * pulso
+		var pulso := 0.5 + 0.5 * sin(_t_anim * 18.0)
+		var extra := 2.0 * pulso
 		draw_rect_final = Rect2(rect.position - Vector2(extra, extra), rect.size + Vector2(extra * 2.0, extra * 2.0))
 
 	if llena:
-		if parpadeando:
-			var paso := int(floorf(_t_anim * VEL_PARPADEO))
-			var col_flash := COLORES_PARPADEO[paso % COLORES_PARPADEO.size()]
-			var col_borde_flash := COLORES_PARPADEO[(paso + 2) % COLORES_PARPADEO.size()]
-			var alterna := (paso % 2) == 0
-			var col_int := col_flash if alterna else col_flash.lerp(Color.WHITE, 0.45)
-			draw_texture_rect(_tex_relleno, draw_rect_final, false, col_int)
-			draw_texture_rect(_tex_borde, draw_rect_final, false, col_borde_flash if not alterna else Color(0.04, 0.05, 0.08, 1.0))
-		else:
-			draw_texture_rect(_tex_relleno, draw_rect_final, false, Color(0.32, 0.96, 0.52, 0.96))
-			draw_texture_rect(_tex_borde, draw_rect_final, false, Color(0.04, 0.06, 0.09, 1.0))
+		var col_int := EstiloUI.OPERATIVO.lerp(EstiloUI.TEXTO, 0.55 if (parpadeando and int(_t_anim * 10.0) % 2 == 0) else 0.0)
+		draw_texture_rect(_tex_relleno, draw_rect_final, false, col_int)
+		draw_texture_rect(_tex_borde, draw_rect_final, false, EstiloUI.TINTA_OSCURA)
 	else:
-		draw_texture_rect(_tex_relleno, draw_rect_final, false, Color(0.07, 0.09, 0.13, 0.68))
+		draw_texture_rect(_tex_relleno, draw_rect_final, false, EstiloUI.FONDO)
 		if cargando and progreso_visual > 0.001:
 			var frac := clampf(progreso_visual, 0.0, 1.0)
 			var tw := float(_tex_relleno.get_width())
@@ -210,6 +185,6 @@ func _dibujar_espada(indice: int, rect: Rect2) -> void:
 			var dst_h := draw_rect_final.size.y * frac
 			var src_reg := Rect2(0.0, th - src_h, tw, src_h)
 			var dst_reg := Rect2(draw_rect_final.position.x, draw_rect_final.position.y + draw_rect_final.size.y - dst_h, draw_rect_final.size.x, dst_h)
-			draw_texture_rect_region(_tex_relleno, dst_reg, src_reg, Color(0.16, 0.92, 0.36, 0.95))
-		var col_borde := Color(0.45, 0.72, 0.52, 0.92) if cargando else Color(0.36, 0.41, 0.48, 0.82)
+			draw_texture_rect_region(_tex_relleno, dst_reg, src_reg, EstiloUI.OPERATIVO)
+		var col_borde := EstiloUI.TEXTO_SEC if cargando else EstiloUI.BORDE_SUTIL
 		draw_texture_rect(_tex_borde, draw_rect_final, false, col_borde)
