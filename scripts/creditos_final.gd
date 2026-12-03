@@ -161,6 +161,10 @@ func _on_salir() -> void:
 
 func _on_volver_menu() -> void:
 	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
+	_btn_menu.disabled = true
+	_btn_salir.disabled = true
 	if tn and tn.has_method("viajar_a"):
 		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "")
 	else:

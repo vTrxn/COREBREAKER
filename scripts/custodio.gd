@@ -48,6 +48,9 @@ var _brazos_pos_base: Vector3 = Vector3.ZERO
 var _hombreras_pos_base: Vector3 = Vector3.ZERO
 var _modelo_pos_base: Vector3 = Vector3.ZERO
 
+const ALTURA_PLATAFORMA_SUP := 2.6
+const TIEMPO_ACOSO_ARRIBA := 4.0
+
 var estado: int = Estado.PERSEGUIR
 var _ultimo_ataque: int = -1
 var t_estado: float = 0.0
@@ -55,6 +58,14 @@ var t_decision: float = 2.0
 var t_mortero_pasivo: float = 4.2
 var t_paso: float = 0.0
 var _paso_signo_ant: float = 1.0
+
+var _t_jugador_arriba: float = 0.0
+var _en_modo_arriba: bool = false
+var _salva_mortero_id: int = 0
+var _lado_rodeo: float = 1.0
+var _t_rodeo: float = 0.0
+var _t_atasco: float = 0.0
+var _pos_atasco_xz: Vector2 = Vector2.ZERO
 
 var _tiros_rest: int = 0
 var _tiros_total: int = 6
@@ -172,6 +183,18 @@ func _physics_process(delta: float) -> void:
 	if escudo_mesh and escudo_activo:
 		escudo_mesh.rotate_y(delta * 1.6)
 
+	if p.global_position.y >= ALTURA_PLATAFORMA_SUP:
+		_t_jugador_arriba += delta
+	else:
+		_t_jugador_arriba = 0.0
+	var acoso_arriba := _t_jugador_arriba >= TIEMPO_ACOSO_ARRIBA
+	if acoso_arriba and not _en_modo_arriba:
+		_en_modo_arriba = true
+		if estado == Estado.PERSEGUIR:
+			t_decision = minf(t_decision, 0.25)
+	elif not acoso_arriba:
+		_en_modo_arriba = false
+
 	var dist := global_position.distance_to(p.global_position)
 	var vec_xz := Vector3(p.global_position.x - global_position.x, 0.0, p.global_position.z - global_position.z)
 	var dir_xz := vec_xz.normalized() if vec_xz.length_squared() > 0.001 else -global_transform.basis.z
@@ -196,7 +219,7 @@ func _physics_process(delta: float) -> void:
 		Estado.ATURDIDO:
 			_estado_aturdido(delta)
 
-	if fase >= 2 and estado in [Estado.PERSEGUIR, Estado.GATLING]:
+	if not acoso_arriba and fase >= 2 and estado in [Estado.PERSEGUIR, Estado.GATLING]:
 		t_mortero_pasivo -= delta
 		if t_mortero_pasivo <= 0.0:
 			_lanzar_salva_morteros(3 if fase == 2 else 4)
@@ -214,13 +237,28 @@ func _mirar_hacia(objetivo_xz: Vector3, delta: float, vel_giro: float = 8.0) -> 
 
 func _estado_perseguir(delta: float, dist: float, dir_xz: Vector3) -> void:
 	_mirar_hacia(p.global_position, delta, 6.5)
+	if _en_modo_arriba:
+		velocity.x = move_toward(velocity.x, 0.0, delta * 14.0)
+		velocity.z = move_toward(velocity.z, 0.0, delta * 14.0)
+		if luz_est:
+			luz_est.light_energy = move_toward(luz_est.light_energy, 0.0, delta * 14.0)
+		t_decision -= delta
+		if t_decision <= 0.0:
+			_iniciar_mortero_dedicado()
+		return
+
 	var spd := 2.15 if fase == 1 else (2.75 if fase == 2 else 3.35)
 	if escudo_activo:
 		spd *= 0.75
-	if dist > 4.2:
-		velocity.x = lerpf(velocity.x, dir_xz.x * spd, minf(1.0, delta * 6.0))
-		velocity.z = lerpf(velocity.z, dir_xz.z * spd, minf(1.0, delta * 6.0))
+	var dist_xz := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
+	var linea_bloqueada := _hay_obstaculo_en_dir(dir_xz, minf(dist_xz, 4.5))
+	if dist > 4.2 or linea_bloqueada:
+		var dir_mov := _calcular_dir_persecucion(dir_xz, delta)
+		velocity.x = lerpf(velocity.x, dir_mov.x * spd, minf(1.0, delta * 7.5))
+		velocity.z = lerpf(velocity.z, dir_mov.z * spd, minf(1.0, delta * 7.5))
 	else:
+		_t_atasco = 0.0
+		_t_rodeo = 0.0
 		velocity.x = move_toward(velocity.x, 0.0, delta * 14.0)
 		velocity.z = move_toward(velocity.z, 0.0, delta * 14.0)
 
@@ -228,13 +266,104 @@ func _estado_perseguir(delta: float, dist: float, dir_xz: Vector3) -> void:
 		luz_est.light_energy = move_toward(luz_est.light_energy, 0.0, delta * 14.0)
 
 	t_decision -= delta
-	if dist < 4.5 and not escudo_activo and t_decision <= 0.6:
+	if dist < 4.5 and not linea_bloqueada and not escudo_activo and t_decision <= 0.6:
 		_iniciar_golpe_sismico()
 		return
 	if t_decision <= 0.0:
 		_elegir_siguiente_ataque(dist)
 
+func _hay_obstaculo_en_dir(dir_norm: Vector3, largo: float) -> bool:
+	if largo <= 0.1 or not is_inside_tree():
+		return false
+	var espacio := get_world_3d().direct_space_state
+	var base := Vector3(global_position.x, global_position.y + 0.75, global_position.z)
+	var lat := Vector3(-dir_norm.z, 0.0, dir_norm.x)
+	for off: float in [0.0, -1.15, 1.15]:
+		var orig := base + lat * off
+		var q := PhysicsRayQueryParameters3D.create(orig, orig + dir_norm * largo, 1)
+		q.collide_with_areas = false
+		q.collide_with_bodies = true
+		if espacio.intersect_ray(q):
+			return true
+	return false
+
+func _distancia_libre_en_dir(dir_norm: Vector3, max_largo: float) -> float:
+	if not is_inside_tree():
+		return max_largo
+	var espacio := get_world_3d().direct_space_state
+	var base := Vector3(global_position.x, global_position.y + 0.75, global_position.z)
+	var lat := Vector3(-dir_norm.z, 0.0, dir_norm.x)
+	var min_d := max_largo
+	for off: float in [0.0, -1.1, 1.1]:
+		var orig := base + lat * off
+		var q := PhysicsRayQueryParameters3D.create(orig, orig + dir_norm * max_largo, 1)
+		q.collide_with_areas = false
+		q.collide_with_bodies = true
+		var hit := espacio.intersect_ray(q)
+		if hit:
+			min_d = minf(min_d, orig.distance_to(hit.position))
+	return min_d
+
+func _elegir_lado_libre(dir_objetivo: Vector3) -> float:
+	var d_izq := _distancia_libre_en_dir(dir_objetivo.rotated(Vector3.UP, deg_to_rad(60.0)), 6.0)
+	var d_der := _distancia_libre_en_dir(dir_objetivo.rotated(Vector3.UP, deg_to_rad(-60.0)), 6.0)
+	if absf(d_izq - d_der) > 0.35:
+		return 1.0 if d_izq > d_der else -1.0
+	return _lado_rodeo
+
+func _calcular_dir_persecucion(dir_objetivo: Vector3, delta: float) -> Vector3:
+	var pos_xz := Vector2(global_position.x, global_position.z)
+	if _pos_atasco_xz == Vector2.ZERO:
+		_pos_atasco_xz = pos_xz
+	_t_atasco += delta
+	if _t_atasco >= 0.32:
+		var avance := pos_xz.distance_to(_pos_atasco_xz)
+		_pos_atasco_xz = pos_xz
+		_t_atasco = 0.0
+		if avance < 0.22:
+			if _t_rodeo > 0.35:
+				_lado_rodeo = -_lado_rodeo
+			else:
+				_lado_rodeo = _elegir_lado_libre(dir_objetivo)
+			_t_rodeo = 1.25
+
+	if is_on_wall() and _t_rodeo <= 0.15:
+		_lado_rodeo = _elegir_lado_libre(dir_objetivo)
+		_t_rodeo = 1.0
+
+	if _t_rodeo > 0.0:
+		_t_rodeo = maxf(0.0, _t_rodeo - delta)
+		if _t_rodeo < 0.7 and not _hay_obstaculo_en_dir(dir_objetivo, 3.0):
+			_t_rodeo = 0.0
+			return dir_objetivo
+	elif not _hay_obstaculo_en_dir(dir_objetivo, 3.1):
+		return dir_objetivo
+	else:
+		_lado_rodeo = _elegir_lado_libre(dir_objetivo)
+		_t_rodeo = 0.95
+
+	var mejor_dir := dir_objetivo.rotated(Vector3.UP, deg_to_rad(75.0 * _lado_rodeo))
+	var mejor_dist := -1.0
+	for ang_deg: float in [42.0, 68.0, 95.0, 125.0]:
+		var cand := dir_objetivo.rotated(Vector3.UP, deg_to_rad(ang_deg * _lado_rodeo)).normalized()
+		var libre := _distancia_libre_en_dir(cand, 5.5)
+		if libre >= 3.0:
+			return cand
+		if libre > mejor_dist:
+			mejor_dist = libre
+			mejor_dir = cand
+	for ang_deg: float in [55.0, 90.0, 130.0]:
+		var cand := dir_objetivo.rotated(Vector3.UP, deg_to_rad(-ang_deg * _lado_rodeo)).normalized()
+		var libre := _distancia_libre_en_dir(cand, 5.5)
+		if libre > mejor_dist:
+			mejor_dist = libre
+			mejor_dir = cand
+	return mejor_dir
+
 func _elegir_siguiente_ataque(dist: float) -> void:
+	if _en_modo_arriba:
+		_iniciar_mortero_dedicado()
+		return
 	if escudo_activo:
 		if fase >= 2 and randf() < 0.45:
 			_iniciar_mortero_dedicado()
@@ -356,13 +485,17 @@ func _estado_golpe_sismico(delta: float, dist: float, dir_xz: Vector3) -> void:
 			audio_hit.play()
 		if p and p.has_method("agregar_trauma"):
 			p.agregar_trauma(0.55 if dist < 12.0 else 0.25)
+		var golpe_directo := false
 		if dist <= 4.3 and p.has_method("recibir_dano"):
+			golpe_directo = true
 			p.recibir_dano(22.0, global_position)
 			p.velocity += dir_xz * 9.5 + Vector3.UP * 3.8
 		var onda := OndaSismica.new()
 		onda.velocidad = 10.8 if fase == 1 else (12.4 if fase == 2 else 14.0)
 		onda.dmg = 20.0 if fase < 3 else 24.0
 		onda.color_onda = Color(1.0, 0.62, 0.12, 0.92) if fase == 1 else (Color(0.72, 0.36, 0.95, 0.92) if fase == 2 else Color(1.0, 0.28, 0.18, 0.94))
+		if golpe_directo:
+			onda.marcar_jugador_golpeado()
 		get_parent().add_child(onda)
 		onda.global_position = Vector3(global_position.x, 0.06, global_position.z)
 		ParticulasImpacto.estallar(self, Color(1.0, 0.65, 0.12), 1.9)
@@ -438,7 +571,7 @@ func _iniciar_mortero_dedicado() -> void:
 	_elev_hombreras = 0.32
 	velocity.x = 0.0
 	velocity.z = 0.0
-	ataque_anunciado.emit("SALVA DE MORTEROS DE FISION")
+	ataque_anunciado.emit("MORTEROS EN PLATAFORMA SUPERIOR" if _en_modo_arriba else "SALVA DE MORTEROS DE FISION")
 
 func _estado_mortero(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, delta * 14.0)
@@ -449,8 +582,25 @@ func _estado_mortero(delta: float) -> void:
 		luz_est.light_energy = 5.5
 	t_estado -= delta
 	if t_estado <= 0.0:
-		_lanzar_salva_morteros(3 if fase == 2 else 4)
-		_volver_a_perseguir(1.6 if fase == 2 else 1.25)
+		var cant := 3 if fase < 3 else 4
+		if _en_modo_arriba:
+			cant = 3 if fase == 1 else 4
+		_lanzar_salva_morteros(cant)
+		_volver_a_perseguir(1.35 if _en_modo_arriba else (1.6 if fase == 2 else 1.25))
+
+func _resolver_punto_mortero(pt: Vector3, ref_y: float) -> Vector3:
+	var px := clampf(pt.x, -15.2, 15.2)
+	var pz := clampf(pt.z, -30.0, -2.0)
+	var y_suelo := 0.0
+	if is_inside_tree():
+		var y_ini := clampf(ref_y + 3.0, 5.5, 11.2) if ref_y >= ALTURA_PLATAFORMA_SUP else 2.8
+		var q := PhysicsRayQueryParameters3D.create(Vector3(px, y_ini, pz), Vector3(px, -1.0, pz), 1)
+		q.collide_with_areas = false
+		q.collide_with_bodies = true
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit:
+			y_suelo = hit.position.y
+	return Vector3(px, y_suelo + 0.02, pz)
 
 func _lanzar_salva_morteros(cantidad: int) -> void:
 	if not mortero_scene or not p:
@@ -460,25 +610,43 @@ func _lanzar_salva_morteros(cantidad: int) -> void:
 	if audio_disp:
 		audio_disp.pitch_scale = 0.48
 		audio_disp.play()
-	var base := Vector3(p.global_position.x, 0.0, p.global_position.z)
-	var pred := base + Vector3(p.velocity.x, 0.0, p.velocity.z) * 0.55
-	var lat := Vector3(-p.velocity.z, 0.0, p.velocity.x)
-	lat = lat.normalized() if lat.length_squared() > 0.04 else Vector3.RIGHT
-	var fwd := Vector3(lat.z, 0.0, -lat.x)
 
-	var puntos: Array[Vector3] = [pred, base + lat * 4.6, base - lat * 4.6]
-	if cantidad >= 4:
-		puntos.append(base + fwd * 4.6)
-		puntos.append(base - fwd * 4.6)
+	var puntos: Array[Vector3] = []
+	var jugador_arriba := p.global_position.y >= ALTURA_PLATAFORMA_SUP
+	if jugador_arriba:
+		var x_obj := p.global_position.x
+		if absf(x_obj) >= 11.2:
+			x_obj = clampf(x_obj, -14.8, -12.4) if x_obj < 0.0 else clampf(x_obj, 12.4, 14.8)
+		var z_base := clampf(p.global_position.z, -24.2, -7.8)
+		var z_pred := clampf(p.global_position.z + p.velocity.z * 0.5, -24.2, -7.8)
+		puntos = [
+			Vector3(x_obj, 0.0, z_pred),
+			Vector3(x_obj, 0.0, clampf(z_base + 3.6, -24.2, -7.8)),
+			Vector3(x_obj, 0.0, clampf(z_base - 3.6, -24.2, -7.8)),
+			Vector3(x_obj, 0.0, clampf(z_base + (6.8 if z_base < -16.0 else -6.8), -24.2, -7.8)),
+		]
+	else:
+		var base := Vector3(p.global_position.x, 0.0, p.global_position.z)
+		var pred := base + Vector3(p.velocity.x, 0.0, p.velocity.z) * 0.55
+		var lat := Vector3(-p.velocity.z, 0.0, p.velocity.x)
+		lat = lat.normalized() if lat.length_squared() > 0.04 else Vector3.RIGHT
+		var fwd := Vector3(lat.z, 0.0, -lat.x)
+		puntos = [pred, base + lat * 4.6, base - lat * 4.6]
+		if cantidad >= 4:
+			puntos.append(base + fwd * 4.6)
+			puntos.append(base - fwd * 4.6)
 
 	for i in range(mini(cantidad, puntos.size())):
-		var pt := puntos[i]
+		var destino := _resolver_punto_mortero(puntos[i], p.global_position.y)
 		var m := mortero_scene.instantiate() as Node3D
+		m.position = destino
 		get_parent().add_child(m)
-		m.global_position = Vector3(clampf(pt.x, -13.5, 13.5), 0.02, clampf(pt.z, -29.5, -2.5))
+		m.global_position = destino
 
+	_salva_mortero_id += 1
+	var mi_salva := _salva_mortero_id
 	get_tree().create_timer(2.0).timeout.connect(func():
-		if is_inside_tree():
+		if is_inside_tree() and _salva_mortero_id == mi_salva:
 			mortero_activo.emit(false)
 	)
 
@@ -640,13 +808,14 @@ func recibir_parry(dir_empuje: Vector3) -> bool:
 	var en_ataque_parreable := estado in [Estado.GOLPE_SISMICO, Estado.EMBESTIDA_AVISO, Estado.EMBESTIDA_CARGA]
 	if en_ataque_parreable:
 		_ocultar_haz()
-		estado = Estado.ATURDIDO
-		t_estado = 1.75
 		velocity.x = dir_empuje.x * 10.5
 		velocity.z = dir_empuje.z * 10.5
-		ataque_anunciado.emit("ATURDIDO: DANO CRITICO ACTIVO")
 		ParticulasImpacto.estallar(self, Color(0.25, 0.95, 1.0), 2.0)
 		recibir_dano(140.0, true)
+		if not muerto and not escudo_activo:
+			estado = Estado.ATURDIDO
+			t_estado = 1.75
+			ataque_anunciado.emit("ATURDIDO: DANO CRITICO ACTIVO")
 		return true
 	recibir_dano(30.0, false)
 	return false
@@ -671,6 +840,7 @@ func recibir_dano(cantidad: float, es_parry: bool = false) -> void:
 		_ocultar_haz()
 		estado = Estado.PERSEGUIR
 		t_decision = 1.4
+		ataque_anunciado.emit("")
 		escudo_activado.emit(_escudos_usados)
 		cambio_vida_boss.emit(hp, hp_max, fase, true)
 		if escudo_mesh:
@@ -687,6 +857,7 @@ func recibir_dano(cantidad: float, es_parry: bool = false) -> void:
 	activo = false
 	_ocultar_haz()
 	remove_from_group("enemigos")
+	ataque_anunciado.emit("")
 	mortero_activo.emit(false)
 	boss_derrotado.emit()
 	if escudo_mesh:

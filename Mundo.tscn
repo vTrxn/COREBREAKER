@@ -2424,9 +2424,6 @@ mesh = SubResource("BoxMesh_plat_final")
 [node name="Col" type="CollisionShape3D" parent="TunelParkour/PlataformaMeta" unique_id=23000362]
 shape = SubResource("BoxShape_plat_final")
 
-[node name="VisualMeta" parent="TunelParkour/PlataformaMeta" unique_id=23000364 instance=ExtResource("glb_plataforma_meta")]
-transform = Transform3D(1.18, 0, 0, 0, 1, 0, 0, 0, 1.02, 0, 0.3, -1)
-
 [node name="LuzMeta" type="OmniLight3D" parent="TunelParkour/PlataformaMeta" unique_id=23000365]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -1)
 light_color = Color(0.15, 0.92, 1, 1)
@@ -2434,7 +2431,7 @@ light_energy = 2.8
 omni_range = 13.0
 
 [node name="PortalTP" type="Area3D" parent="TunelParkour/PlataformaMeta" unique_id=23000366]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -1)
 script = ExtResource("ext_portal")
 radio_portal = 2.4
 

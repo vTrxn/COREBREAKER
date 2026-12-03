@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	var col_barra := Color("#38B6D9") if escudo_activo else (Color("#B468E8") if fase >= 2 else EstiloUI.ACENTO)
+	var col_barra := Color("#38B6D9") if escudo_activo else (Color("#FF5238") if fase >= 3 else (Color("#B468E8") if fase == 2 else EstiloUI.ACENTO))
 	var alto_placa := 82.0 if not aviso_escudo.is_empty() else 64.0
 	var rect := Rect2(0.0, 0.0, size.x, alto_placa)
 	EstiloUI.dibujar_placa_chaflan(self, rect, 14.0, EstiloUI.PLACA, EstiloUI.BORDE, col_barra)
@@ -51,7 +51,6 @@ func _draw() -> void:
 		draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * frac_trail, bar.size.y), EstiloUI.TEXTO_SEC)
 	draw_rect(Rect2(bar.position.x, bar.position.y, bar.size.x * frac_hp, bar.size.y), col_barra)
 
-	# Marcas exactas de los umbrales de escudo en 66.6% y 33.3%.
 	for u: float in [1.0 / 3.0, 2.0 / 3.0]:
 		var mx := bar.position.x + bar.size.x * u
 		draw_line(Vector2(mx, bar.position.y - 2.0), Vector2(mx, bar.end.y + 2.0), EstiloUI.FONDO, 2.5)

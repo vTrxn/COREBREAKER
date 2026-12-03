@@ -12,6 +12,7 @@ extends Node3D
 @onready var audio: AudioStreamPlayer3D = get_node_or_null("AudioImpacto") as AudioStreamPlayer3D
 var _t: float = 0.0; var _detonado: bool = false; var _alt_ini: float = 14.0
 func _ready() -> void:
+	_alt_ini = clampf(11.3 - global_position.y, 5.5, 11.5)
 	if esfera: esfera.position.y = _alt_ini; esfera.visible = false
 	_actualizar_visuales(0.0)
 func _physics_process(delta: float) -> void:

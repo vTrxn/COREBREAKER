@@ -42,16 +42,24 @@ func _physics_process(delta: float) -> void:
 	var pos_ant := global_position
 	var paso := vel * delta
 	var pos_sig := pos_ant + dir * paso
-	var query := PhysicsRayQueryParameters3D.create(pos_ant, pos_sig, collision_mask)
-	query.collide_with_areas = false
-	query.collide_with_bodies = true
-	if not _golpeados.is_empty():
-		query.exclude = _golpeados
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit:
+	var origen_seg := pos_ant
+	var espacio := get_world_3d().direct_space_state
+	for _i in range(6):
+		var query := PhysicsRayQueryParameters3D.create(origen_seg, pos_sig, collision_mask)
+		query.collide_with_areas = false
+		query.collide_with_bodies = true
+		query.hit_from_inside = (_i > 0)
+		if not _golpeados.is_empty():
+			query.exclude = _golpeados
+		var hit := espacio.intersect_ray(query)
+		if not hit:
+			break
 		_procesar_impacto(hit.collider, hit.position, hit.normal)
 		if impactado:
 			return
+		origen_seg = hit.position + dir * 0.02
+		if (pos_sig - origen_seg).dot(dir) <= 0.01:
+			break
 	global_position = pos_sig
 	dist_viajada += paso
 	if dist_viajada >= rango_max:

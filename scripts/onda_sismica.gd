@@ -67,6 +67,9 @@ func _physics_process(delta: float) -> void:
 					empuje = empuje.normalized()
 					jug.velocity += empuje * 6.5 + Vector3.UP * 3.0
 
+func marcar_jugador_golpeado() -> void:
+	_golpeo_jugador = true
+
 func _actualizar_escala() -> void:
 	if _mesh:
 		_mesh.scale = Vector3(_radio, 0.35, _radio)

@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 var _ocupado: bool = false
+var _bloqueador: ColorRect
 var _top: ColorRect
 var _bot: ColorRect
 var _linea_top: ColorRect
@@ -13,6 +14,7 @@ var _sfx: AudioStreamPlayer
 func _ready() -> void:
 	layer = 128
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_bloqueador = _rect(Color(0.0, 0.0, 0.0, 0.0), Vector2.ZERO, Vector2.ONE)
 	_top = _rect(EstiloUI.FONDO, Vector2(0, -0.55), Vector2(1, 0))
 	_bot = _rect(EstiloUI.FONDO, Vector2(0, 1.0), Vector2(1, 1.55))
 	_linea_top = _rect(EstiloUI.ACENTO, Vector2(0, 0.992), Vector2(1, 1.0), _top)
@@ -59,14 +61,24 @@ func _label(txt: String, sz: int, col: Color, es_titulo: bool) -> Label:
 	_box.add_child(l)
 	return l
 
+func _input(_event: InputEvent) -> void:
+	if _ocupado:
+		get_viewport().set_input_as_handled()
+
+func esta_ocupado() -> bool:
+	return _ocupado
+
 func viajar_a(ruta: String, titulo: String, subtitulo: String = "") -> void:
 	if _ocupado or ruta.is_empty():
 		return
 	_ocupado = true
+	if _bloqueador:
+		_bloqueador.mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
 	get_tree().paused = true
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
+		ej.pausa_bloqueada = true
 		ej.resetear_tiempo()
 	else:
 		Engine.time_scale = 1.0
@@ -120,5 +132,10 @@ func _restaurar(despausar: bool) -> void:
 	await tw_out.finished
 	if despausar:
 		get_tree().paused = false
+		var ej := get_node_or_null("/root/EstadoJuego")
+		if ej:
+			ej.pausa_bloqueada = false
+	if _bloqueador:
+		_bloqueador.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	_ocupado = false

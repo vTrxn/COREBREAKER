@@ -135,6 +135,9 @@ func _on_salir() -> void:
 		get_tree().quit()
 
 func _on_jugar() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
 		ej.iniciar_nueva_partida()
@@ -193,6 +196,9 @@ func _poblar_sectores() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		EstiloUI.estilizar_boton(btn, false, false)
 		btn.pressed.connect(func():
+			var tn := get_node_or_null("/root/TransicionNivel")
+			if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+				return
 			var ej := get_node_or_null("/root/EstadoJuego")
 			if ej:
 				if sec["escena"] == "res://Mundo.tscn":

@@ -188,7 +188,6 @@ func intentar_disparo_secundario(p: CharacterBody3D) -> void:
 	var cont := get_tree().current_scene if get_tree().current_scene else get_tree().root
 
 	if es_esc:
-		# Doble descarga concentrada: 10 perdigones mas cerrados con empuje de retroceso en el aire.
 		for i in range(10):
 			var ang := (TAU / 9.0) * float(i) + randf_range(-0.18, 0.18)
 			var rad := deg_to_rad(randf_range(0.0, 0.9) if i == 0 else randf_range(1.6, 3.6))
@@ -204,7 +203,6 @@ func intentar_disparo_secundario(p: CharacterBody3D) -> void:
 		if p and not p.is_on_floor():
 			p.velocity -= dir_base * 4.2
 	else:
-		# Disparo perforante sobrecargado de pistola: atraviesa hasta 2 enemigos.
 		var b := escena_bala.instantiate() as BalaJugador
 		b.dmg = 62.0
 		b.vel = 175.0

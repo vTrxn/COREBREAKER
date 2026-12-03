@@ -154,6 +154,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _pausa_permitida() -> bool:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej and (ej.intro_activa or ej.pausa_bloqueada):
 		return false
@@ -195,6 +198,9 @@ func _on_reanudar() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_reiniciar() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
 	get_tree().paused = false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
@@ -203,12 +209,16 @@ func _on_reiniciar() -> void:
 	get_tree().reload_current_scene()
 
 func _on_menu() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
+	if control_raiz:
+		control_raiz.visible = false
 	get_tree().paused = false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
 		ej.resetear_tiempo()
 		ej.contar_tiempo = false
-	var tn := get_node_or_null("/root/TransicionNivel")
 	if tn and tn.has_method("viajar_a"):
 		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "Volviendo al menu principal")
 	else:

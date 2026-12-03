@@ -84,7 +84,6 @@ func ejecutar_corte(p: Jugador) -> void:
 		if p and p.has_method("agregar_trauma"):
 			p.agregar_trauma(0.42)
 	else:
-		# Tajo al aire: reproduce el gesto sin consumir la carga ganada.
 		if audio:
 			audio.stop()
 			audio.pitch_scale = 1.25

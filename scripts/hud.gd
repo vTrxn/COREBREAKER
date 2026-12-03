@@ -153,17 +153,25 @@ func _mostrar_game_over() -> void:
 		EstiloUI.enfocar_sin_sonido(btn_reiniciar)
 
 func _on_reiniciar() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
+	get_tree().paused = false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
 		ej.resetear_tiempo()
 	get_tree().reload_current_scene()
 
 func _on_ir_menu() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
+	if muerte_overlay:
+		muerte_overlay.visible = false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
 		ej.resetear_tiempo()
 		ej.contar_tiempo = false
-	var tn := get_node_or_null("/root/TransicionNivel")
 	if tn and tn.has_method("viajar_a"):
 		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "Volviendo al menu principal")
 	else:

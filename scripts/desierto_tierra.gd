@@ -172,7 +172,6 @@ func _iniciar_secuencia_final() -> void:
 	if mj:
 		mj.reproducir("final", 3.2, -6.5)
 
-	# Eleva el plano mirando la torre y el desierto mientras cae la luz del atardecer.
 	var tw_cam := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw_cam.tween_property(cam_cine, "global_position", Vector3(11.5, 9.5, -77.0), 11.5)
 	tw_cam.tween_property(cam_cine, "fov", 54.0, 11.5)
@@ -308,7 +307,6 @@ func _construir_ui_narrativa() -> void:
 	vbox.add_child(_lbl_linea)
 
 func _construir_audio_ambiental() -> void:
-	# Viento arido sintetizado en bucle suave para evitar silencio absoluto.
 	var rate := 16000
 	var dur := 3.2
 	var n := int(rate * dur)
@@ -336,7 +334,6 @@ func _construir_audio_ambiental() -> void:
 	add_child(_sfx_viento)
 	_sfx_viento.play()
 
-	# Pulso 3D de radio emitido desde la torre final para guiar al jugador.
 	var np := 11000
 	var bytes_p := PackedByteArray()
 	bytes_p.resize(np)
