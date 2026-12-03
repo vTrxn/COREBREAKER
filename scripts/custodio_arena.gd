@@ -22,6 +22,7 @@ var _iniciado: bool = false
 var _escudo_activo: bool = false
 var _derrotado: bool = false
 var _lado_reactor_act: String = ""
+var _ataque_act: String = ""
 var _t_spawn: float = 0.0
 
 func _ready() -> void:
@@ -49,6 +50,7 @@ func _ready() -> void:
 		boss.cambio_vida_boss.connect(_on_boss_vida)
 		boss.escudo_activado.connect(_on_escudo_activado)
 		boss.mortero_activo.connect(_on_mortero_alerta)
+		boss.ataque_anunciado.connect(_on_boss_ataque)
 		boss.boss_derrotado.connect(_on_boss_derrotado)
 	if reactor1:
 		reactor1.reactor_destruido.connect(_on_reactor_destruido)
@@ -113,6 +115,11 @@ func _on_reactor_destruido(_indice: int) -> void:
 	if hud:
 		hud.mostrar_estado("ESCUDO DESTRUIDO", "Custodio vulnerable: ataca ahora")
 
+func _on_boss_ataque(etiqueta: String) -> void:
+	_ataque_act = etiqueta
+	if boss and is_instance_valid(boss):
+		_on_boss_vida(boss.hp, boss.hp_max, boss.fase, boss.escudo_activo)
+
 func _on_boss_vida(actual: float, maxima: float, fase: int, escudo: bool) -> void:
 	if not boss_barra_ctrl:
 		return
@@ -121,6 +128,8 @@ func _on_boss_vida(actual: float, maxima: float, fase: int, escudo: bool) -> voi
 	if escudo:
 		txt_fase = "ESCUDO ACTIVO"
 		txt_escudo = "Objetivo: destruye el reactor del balcon " + _lado_reactor_act
+	elif not _ataque_act.is_empty():
+		txt_fase = _ataque_act
 	elif fase == 1:
 		txt_fase = "FASE I: ARTILLERIA Y EMBESTIDA"
 	elif fase == 2:
