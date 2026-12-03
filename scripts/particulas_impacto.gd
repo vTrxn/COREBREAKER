@@ -4,20 +4,33 @@ extends CPUParticles3D
 const ESCENA_PART: PackedScene = preload("res://ParticulasImpacto.tscn")
 
 static var _cache_mallas: Dictionary = {}
+static var _activas: int = 0
 
 @onready var luz: OmniLight3D = $LuzImpacto
 
 func _ready() -> void:
 	emitting = false
 
+func _exit_tree() -> void:
+	_activas = maxi(0, _activas - 1)
+
 func activar(pos: Vector3, dir_n: Vector3, col: Color = Color(0.15, 1.0, 0.3, 1.0), con_luz: bool = true) -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	var cal := int(ej.calidad_grafica) if ej else 1
+	var max_act := 5 if cal == 0 else (9 if cal == 1 else 14)
+	if _activas >= max_act:
+		queue_free()
+		return
+	_activas += 1
+	var mult_amt := 0.45 if cal == 0 else (0.75 if cal == 1 else 1.0)
+	amount = maxi(6, int(roundf(float(amount) * mult_amt)))
 	global_position = pos
 	direction = dir_n
 	mesh = _obtener_malla_color(col)
 	restart()
 	emitting = true
 	if luz:
-		if con_luz:
+		if con_luz and cal > 0:
 			luz.visible = true
 			luz.light_color = col
 			var tw := create_tween()

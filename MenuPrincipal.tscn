@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/menu_principal.gd" id="1_menu"]
 [ext_resource type="Script" path="res://scripts/intro_godot.gd" id="2_intro"]
-[ext_resource type="AudioStream" path="res://audio/musica_nivel.mp3" id="3_mus"]
 [ext_resource type="PackedScene" path="res://modelos/custodio_corebreaker.glb" id="4_cust"]
 [ext_resource type="PackedScene" path="res://modelos/altar_custodio.glb" id="5_altar"]
 [ext_resource type="PackedScene" path="res://modelos/pilar_nucleo_tartarus.glb" id="6_pilar"]
@@ -40,10 +39,6 @@ script = ExtResource("1_menu")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_menu")
-
-[node name="MusicaMenu" type="AudioStreamPlayer" parent="."]
-stream = ExtResource("3_mus")
-volume_db = -16.0
 
 [node name="Escenario3D" type="Node3D" parent="."]
 

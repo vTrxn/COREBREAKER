@@ -61,6 +61,10 @@ func _ready() -> void:
 	if hud:
 		hud.establecer_modo_pacifico(true)
 
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("final", 2.2, -8.5, true)
+
 	_construir_audio_ambiental()
 	_construir_ui_narrativa()
 
@@ -163,6 +167,10 @@ func _iniciar_secuencia_final() -> void:
 		_sfx_pulso.pitch_scale = 0.78
 		_sfx_pulso.volume_db = -2.0
 		_sfx_pulso.play()
+
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("final", 3.2, -6.5)
 
 	# Eleva el plano mirando la torre y el desierto mientras cae la luz del atardecer.
 	var tw_cam := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -324,7 +332,7 @@ func _construir_audio_ambiental() -> void:
 	wav_v.data = bytes_v
 	_sfx_viento = AudioStreamPlayer.new()
 	_sfx_viento.stream = wav_v
-	_sfx_viento.volume_db = -12.0
+	_sfx_viento.volume_db = -18.5
 	add_child(_sfx_viento)
 	_sfx_viento.play()
 

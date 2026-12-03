@@ -106,8 +106,8 @@ func _aplicar_estilo() -> void:
 		label_sub_muerte.add_theme_font_override("font", f_cue)
 		label_sub_muerte.add_theme_font_size_override("font_size", 14)
 		label_sub_muerte.add_theme_color_override("font_color", EstiloUI.TEXTO_SEC)
-	EstiloUI.estilizar_boton(btn_reiniciar, true, false)
-	EstiloUI.estilizar_boton(btn_menu, false, false)
+	EstiloUI.estilizar_boton(btn_reiniciar, true, false, EstiloUI.SONIDO_CLICK)
+	EstiloUI.estilizar_boton(btn_menu, false, false, EstiloUI.SONIDO_BACK)
 
 func establecer_modo_pacifico(activo: bool) -> void:
 	modo_pacifico = activo
@@ -142,12 +142,15 @@ func _on_dash(cd: float, max_cd: float) -> void:
 func _mostrar_game_over() -> void:
 	muerto = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.atenuar_temporal(-11.0)
 	if mira_box:
 		mira_box.visible = false
 	if muerte_overlay:
 		muerte_overlay.visible = true
 	if btn_reiniciar:
-		btn_reiniciar.grab_focus()
+		EstiloUI.enfocar_sin_sonido(btn_reiniciar)
 
 func _on_reiniciar() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")

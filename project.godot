@@ -21,6 +21,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 EstadoJuego="*res://scripts/estado_juego.gd"
+MusicaJuego="*res://scripts/musica_juego.gd"
 TransicionNivel="*res://scripts/transicion_nivel.gd"
 
 [dotnet]

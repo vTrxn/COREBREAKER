@@ -1,12 +1,21 @@
 extends Node
 
 const RUTA_CFG := "user://corebreaker_cfg.cfg"
+const SFX_UI_HOVER_RUTA := "res://audio/ui_hover.mp3"
+const SFX_UI_CLICK_RUTA := "res://audio/ui_click.mp3"
+const SFX_UI_BACK_RUTA := "res://audio/ui_back.mp3"
 
 signal configuracion_cambiada()
 
 var volumen_master: float = 1.0
+var volumen_musica: float = 1.0
 var sensibilidad_mouse: float = 0.002
 var atenuacion_vida_db: float = 0.0
+
+var calidad_grafica: int = 1
+var vsync: bool = true
+var fps_limite: int = 0
+var mostrar_fps: bool = false
 
 var intro_activa: bool = false
 var pausa_bloqueada: bool = false
@@ -23,26 +32,83 @@ var dano_recibido_total: float = 0.0
 var contar_tiempo: bool = false
 
 var _hitstop_id: int = 0
+var _ultima_escena_id: int = 0
+var _capa_fps: CanvasLayer = null
+var _lbl_fps: Label = null
+var _t_fps: float = 0.0
+var _sfx_ui_hover: AudioStreamPlayer = null
+var _sfx_ui_click: AudioStreamPlayer = null
+var _sfx_ui_back: AudioStreamPlayer = null
+var _ultimo_hover_ui_ms: int = -1000
+var _hover_ui_bloqueado_hasta_ms: int = 0
+var _saliendo_juego: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	cargar_configuracion()
 	aplicar_audio()
+	_construir_audio_ui()
+	_construir_overlay_fps()
+	aplicar_graficos_actuales.call_deferred()
 
 func _process(delta: float) -> void:
 	if contar_tiempo and not get_tree().paused and not intro_activa:
 		tiempo_partida += delta
 
+	var esc := get_tree().current_scene
+	if esc and esc.get_instance_id() != _ultima_escena_id:
+		_ultima_escena_id = esc.get_instance_id()
+		OptimizadorGraficos.aplicar_a_escena(esc, calidad_grafica)
+
+	if _capa_fps and _capa_fps.visible:
+		_t_fps += delta
+		if _t_fps >= 0.25:
+			_t_fps = 0.0
+			var fps := Engine.get_frames_per_second()
+			var nom := OptimizadorGraficos.NOMBRES_CALIDAD[clampi(calidad_grafica, 0, 2)]
+			_lbl_fps.text = "%d FPS  |  %s" % [fps, nom]
+
+func _construir_overlay_fps() -> void:
+	_capa_fps = CanvasLayer.new()
+	_capa_fps.layer = 90
+	_capa_fps.visible = mostrar_fps
+	add_child(_capa_fps)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", EstiloUI.crear_panel_solido(EstiloUI.FONDO, EstiloUI.BORDE, 2, EstiloUI.ACENTO, 10, 5))
+	panel.offset_left = 14.0
+	panel.offset_top = 14.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_capa_fps.add_child(panel)
+
+	_lbl_fps = Label.new()
+	_lbl_fps.text = "-- FPS"
+	_lbl_fps.add_theme_font_override("font", EstiloUI.fuente_datos())
+	_lbl_fps.add_theme_font_size_override("font_size", 12)
+	_lbl_fps.add_theme_color_override("font_color", EstiloUI.TEXTO)
+	_lbl_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(_lbl_fps)
+
 func cargar_configuracion() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(RUTA_CFG) == OK:
 		volumen_master = clampf(float(cfg.get_value("audio", "volumen_master", 1.0)), 0.0, 1.0)
+		volumen_musica = clampf(float(cfg.get_value("audio", "volumen_musica", 1.0)), 0.0, 1.0)
 		sensibilidad_mouse = clampf(float(cfg.get_value("controles", "sensibilidad_mouse", 0.002)), 0.0005, 0.006)
+		calidad_grafica = clampi(int(cfg.get_value("graficos", "calidad_grafica", 1)), 0, 2)
+		vsync = bool(cfg.get_value("graficos", "vsync", true))
+		fps_limite = int(cfg.get_value("graficos", "fps_limite", 0))
+		mostrar_fps = bool(cfg.get_value("graficos", "mostrar_fps", false))
 
 func guardar_configuracion() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "volumen_master", volumen_master)
+	cfg.set_value("audio", "volumen_musica", volumen_musica)
 	cfg.set_value("controles", "sensibilidad_mouse", sensibilidad_mouse)
+	cfg.set_value("graficos", "calidad_grafica", calidad_grafica)
+	cfg.set_value("graficos", "vsync", vsync)
+	cfg.set_value("graficos", "fps_limite", fps_limite)
+	cfg.set_value("graficos", "mostrar_fps", mostrar_fps)
 	cfg.save(RUTA_CFG)
 
 func set_volumen_master(val: float) -> void:
@@ -51,10 +117,50 @@ func set_volumen_master(val: float) -> void:
 	guardar_configuracion()
 	configuracion_cambiada.emit()
 
+func set_volumen_musica(val: float) -> void:
+	volumen_musica = clampf(val, 0.0, 1.0)
+	aplicar_audio()
+	guardar_configuracion()
+	configuracion_cambiada.emit()
+
 func set_sensibilidad_mouse(val: float) -> void:
 	sensibilidad_mouse = clampf(val, 0.0005, 0.006)
 	guardar_configuracion()
 	configuracion_cambiada.emit()
+
+func set_calidad_grafica(nivel: int) -> void:
+	calidad_grafica = clampi(nivel, 0, 2)
+	aplicar_graficos_actuales()
+	guardar_configuracion()
+	configuracion_cambiada.emit()
+
+func set_vsync(activo: bool) -> void:
+	vsync = activo
+	OptimizadorGraficos.aplicar_global(get_tree(), calidad_grafica, vsync, fps_limite)
+	guardar_configuracion()
+	configuracion_cambiada.emit()
+
+func set_fps_limite(limite: int) -> void:
+	fps_limite = maxi(0, limite)
+	OptimizadorGraficos.aplicar_global(get_tree(), calidad_grafica, vsync, fps_limite)
+	guardar_configuracion()
+	configuracion_cambiada.emit()
+
+func set_mostrar_fps(activo: bool) -> void:
+	mostrar_fps = activo
+	if _capa_fps:
+		_capa_fps.visible = activo
+	guardar_configuracion()
+	configuracion_cambiada.emit()
+
+func aplicar_graficos_actuales() -> void:
+	OptimizadorGraficos.aplicar_global(get_tree(), calidad_grafica, vsync, fps_limite)
+	var esc := get_tree().current_scene
+	if esc:
+		_ultima_escena_id = esc.get_instance_id()
+		OptimizadorGraficos.aplicar_a_escena(esc, calidad_grafica)
+	if _capa_fps:
+		_capa_fps.visible = mostrar_fps
 
 func set_atenuacion_vida(db: float) -> void:
 	var clamped := clampf(db, -14.0, 0.0)
@@ -65,12 +171,78 @@ func set_atenuacion_vida(db: float) -> void:
 
 func aplicar_audio() -> void:
 	var bus_idx := AudioServer.get_bus_index("Master")
-	if bus_idx < 0:
+	if bus_idx >= 0:
+		var silencio := volumen_master <= 0.001
+		AudioServer.set_bus_mute(bus_idx, silencio)
+		if not silencio:
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(volumen_master) + atenuacion_vida_db)
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj and mj.has_method("set_volumen_usuario"):
+		mj.set_volumen_usuario(volumen_musica)
+
+func _construir_audio_ui() -> void:
+	_sfx_ui_hover = _crear_sfx_ui("SfxUiHover", SFX_UI_HOVER_RUTA, -7.0, 3)
+	_sfx_ui_click = _crear_sfx_ui("SfxUiClick", SFX_UI_CLICK_RUTA, -3.5, 4)
+	_sfx_ui_back = _crear_sfx_ui("SfxUiBack", SFX_UI_BACK_RUTA, -3.5, 4)
+
+func _crear_sfx_ui(nombre: String, ruta: String, db: float, polifonia: int) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.name = nombre
+	p.bus = "Master"
+	p.volume_db = db
+	p.max_polyphony = polifonia
+	p.process_mode = Node.PROCESS_MODE_ALWAYS
+	var st := load(ruta) as AudioStream
+	if st is AudioStreamMP3:
+		(st as AudioStreamMP3).loop = false
+	p.stream = st
+	add_child(p)
+	return p
+
+func silenciar_hover_ui(duracion_ms: int = 120) -> void:
+	_hover_ui_bloqueado_hasta_ms = maxi(_hover_ui_bloqueado_hasta_ms, Time.get_ticks_msec() + duracion_ms)
+
+func reproducir_ui_hover() -> void:
+	if not _sfx_ui_hover or not _sfx_ui_hover.stream:
 		return
-	var silencio := volumen_master <= 0.001
-	AudioServer.set_bus_mute(bus_idx, silencio)
-	if not silencio:
-		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(volumen_master) + atenuacion_vida_db)
+	var ahora := Time.get_ticks_msec()
+	if ahora < _hover_ui_bloqueado_hasta_ms or ahora - _ultimo_hover_ui_ms < 45:
+		return
+	_ultimo_hover_ui_ms = ahora
+	_sfx_ui_hover.pitch_scale = randf_range(0.98, 1.02)
+	_sfx_ui_hover.play()
+
+func reproducir_ui_click() -> void:
+	if not _sfx_ui_click or not _sfx_ui_click.stream:
+		return
+	silenciar_hover_ui(120)
+	_sfx_ui_click.pitch_scale = 1.0
+	_sfx_ui_click.play()
+
+func reproducir_ui_back() -> void:
+	if not _sfx_ui_back or not _sfx_ui_back.stream:
+		return
+	silenciar_hover_ui(120)
+	_sfx_ui_back.pitch_scale = 1.0
+	_sfx_ui_back.play()
+
+func reproducir_sonido_ui(tipo: String) -> void:
+	match tipo:
+		"hover":
+			reproducir_ui_hover()
+		"click":
+			reproducir_ui_click()
+		"back":
+			reproducir_ui_back()
+
+func salir_del_juego() -> void:
+	if _saliendo_juego:
+		return
+	_saliendo_juego = true
+	var timer := get_tree().create_timer(0.18, true, false, true)
+	timer.timeout.connect(func():
+		get_tree().quit()
+	)
 
 func aplicar_hitstop(escala: float, duracion: float) -> void:
 	if get_tree().paused:

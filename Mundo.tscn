@@ -9,7 +9,6 @@
 [ext_resource type="Script" uid="uid://d4iidsxnemsam" path="res://scripts/disparador.gd" id="7_disp"]
 [ext_resource type="Script" uid="uid://bxvxtiwoo3bwy" path="res://scripts/sistema_eventos.gd" id="8_ev"]
 [ext_resource type="Script" uid="uid://u4ds4wkvpyij" path="res://scripts/luz_parpadeante.gd" id="9_parp"]
-[ext_resource type="AudioStream" uid="uid://c82cp147orkbn" path="res://audio/musica_nivel.mp3" id="10_mus"]
 [ext_resource type="Texture2D" uid="uid://pdhlmfrwvkas" path="res://texturas/piso_nave.png" id="11_tpiso"]
 [ext_resource type="Texture2D" uid="uid://c2kobnyx2nwt6" path="res://texturas/pared_nave.png" id="12_tpared"]
 [ext_resource type="Texture2D" uid="uid://b8wlr28tdkxon" path="res://texturas/cielo_estrellado.png" id="15_tcielo"]
@@ -664,10 +663,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 35)
 [node name="HUD" parent="." unique_id=2040437339 instance=ExtResource("4_hud")]
 
 [node name="MenuPausa" parent="." unique_id=536274307 instance=ExtResource("5_pausa")]
-
-[node name="MusicaNivel" type="AudioStreamPlayer" parent="." unique_id=1219049893]
-stream = ExtResource("10_mus")
-volume_db = -12.0
 
 [node name="Nave" type="Node3D" parent="." unique_id=477971878]
 

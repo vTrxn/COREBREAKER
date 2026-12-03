@@ -3,7 +3,6 @@ extends Node3D
 @export var spawner_scrapper: PackedScene
 @export var spawner_torreta: PackedScene
 @export var total_hordas: int = 3
-@onready var mus: AudioStreamPlayer = $MusicaNivel
 @onready var hud: HUD = get_node_or_null("HUD") as HUD
 @onready var barrera: StaticBody3D = $Nave/SalidaEspacio/BarreraSalida
 @onready var luz_salida: OmniLight3D = $Nave/SalidaEspacio/LuzSalida
@@ -18,7 +17,9 @@ func _ready() -> void:
 		if not ej.partida_iniciada:
 			ej.iniciar_nueva_partida()
 		ej.contar_tiempo = true
-	mus.finished.connect(mus.play); mus.play()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("combate", 0.9)
 	if portal: portal.activar(false)
 	_oleadas = ControladorOleadas.new(); add_child(_oleadas)
 	_oleadas.configurar(spawner_scrapper, spawner_torreta, $PuntosSpawnPiso1.get_children(), $PuntosSpawnPiso2.get_children(), total_hordas, 1.05, 2.8, 1.8, "HORDA", "ENEMIGOS", _generar_horda)

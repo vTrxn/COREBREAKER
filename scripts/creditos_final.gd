@@ -64,7 +64,7 @@ func _ready() -> void:
 	_btn_menu.text = "VOLVER AL MENU"
 	_btn_menu.custom_minimum_size = Vector2(200, 44)
 	_btn_menu.disabled = true
-	EstiloUI.estilizar_boton(_btn_menu, true, false)
+	EstiloUI.estilizar_boton(_btn_menu, true, false, EstiloUI.SONIDO_CLICK)
 	_btn_menu.pressed.connect(_on_volver_menu)
 	_acciones.add_child(_btn_menu)
 
@@ -72,8 +72,8 @@ func _ready() -> void:
 	_btn_salir.text = "SALIR"
 	_btn_salir.custom_minimum_size = Vector2(150, 44)
 	_btn_salir.disabled = true
-	EstiloUI.estilizar_boton(_btn_salir, false, true)
-	_btn_salir.pressed.connect(func(): get_tree().quit())
+	EstiloUI.estilizar_boton(_btn_salir, false, true, EstiloUI.SONIDO_BACK)
+	_btn_salir.pressed.connect(_on_salir)
 	_acciones.add_child(_btn_salir)
 
 	await get_tree().process_frame
@@ -150,7 +150,14 @@ func _al_finalizar() -> void:
 	_btn_salir.disabled = false
 	var tw := create_tween()
 	tw.tween_property(_acciones, "modulate:a", 1.0, 0.5)
-	_btn_menu.grab_focus()
+	EstiloUI.enfocar_sin_sonido(_btn_menu)
+
+func _on_salir() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej and ej.has_method("salir_del_juego"):
+		ej.salir_del_juego()
+	else:
+		get_tree().quit()
 
 func _on_volver_menu() -> void:
 	var tn := get_node_or_null("/root/TransicionNivel")

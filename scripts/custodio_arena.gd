@@ -6,7 +6,6 @@ extends Node3D
 
 const PTS_APOYO := [Vector3(-10.5, 0.3, -8.5), Vector3(10.5, 0.3, -8.5), Vector3(-10.5, 0.3, -23.5), Vector3(10.5, 0.3, -23.5)]
 
-@onready var musica: AudioStreamPlayer = get_node_or_null("MusicaNivel") as AudioStreamPlayer
 @onready var hud: HUD = get_node_or_null("HUD") as HUD
 @onready var boss: Custodio = get_node_or_null("Custodio") as Custodio
 @onready var reactor1: ReactorEscudo = get_node_or_null("ReactorEscudo1") as ReactorEscudo
@@ -33,9 +32,9 @@ func _ready() -> void:
 	var jug := get_node_or_null("Jugador") as Jugador
 	if jug and jug.espada:
 		jug.espada.garantizar_carga_minima(1)
-	if musica:
-		musica.finished.connect(musica.play)
-		musica.play()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("menu", 1.2, -13.5)
 	if portal:
 		portal.activar(false)
 	if boss_hud:
@@ -92,6 +91,9 @@ func _on_entrar_arena(body: Node3D) -> void:
 		boss_hud.visible = true
 	if boss:
 		boss.despertar()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("jefe", 0.35, -7.5, true)
 	if hud:
 		hud.mostrar_estado("CUSTODIO ALPHA", "Fase I: usa columnas o parrea [F]")
 
@@ -148,6 +150,9 @@ func _on_boss_derrotado() -> void:
 	_escudo_activo = false
 	if boss_hud:
 		boss_hud.visible = false
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.detener(2.4)
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if is_instance_valid(e) and not (e is Custodio) and not (e is ReactorEscudo) and e.has_method("recibir_dano"):
 			e.recibir_dano(9999.0)

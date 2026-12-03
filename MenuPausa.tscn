@@ -82,7 +82,7 @@ color = Color(0.231, 0.251, 0.278, 1)
 [node name="ColConfig" type="VBoxContainer" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal"]
 size_flags_horizontal = 3
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="LabelSeccionAjustes" type="Label" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
 layout_mode = 2
@@ -90,14 +90,29 @@ text = "AJUSTES"
 
 [node name="VBoxVolumen" type="VBoxContainer" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="LabelVolumen" type="Label" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/VBoxVolumen"]
 layout_mode = 2
 text = "Volumen general: 100%"
 
 [node name="SliderVolumen" type="HSlider" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/VBoxVolumen"]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="VBoxVolMusica" type="VBoxContainer" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="LabelVolMusica" type="Label" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/VBoxVolMusica"]
+layout_mode = 2
+text = "Volumen musica: 100%"
+
+[node name="SliderVolMusica" type="HSlider" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/VBoxVolMusica"]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 max_value = 1.0
 step = 0.01
@@ -105,7 +120,7 @@ value = 1.0
 
 [node name="VBoxSens" type="VBoxContainer" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="LabelSens" type="Label" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/VBoxSens"]
 layout_mode = 2
@@ -118,6 +133,23 @@ min_value = 0.0005
 max_value = 0.0055
 step = 0.0001
 value = 0.002
+
+[node name="HBoxGraficos" type="HBoxContainer" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BotonCalidad" type="Button" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/HBoxGraficos"]
+size_flags_horizontal = 3
+layout_mode = 2
+text = "CALIDAD: MEDIA"
+
+[node name="BotonVsync" type="Button" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/HBoxGraficos"]
+layout_mode = 2
+text = "VSYNC: SI"
+
+[node name="BotonFPS" type="Button" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig/HBoxGraficos"]
+layout_mode = 2
+text = "FPS: NO"
 
 [node name="LineaDiv2" type="ColorRect" parent="ControlRaiz/CenterContainer/PanelContenedor/HBoxPrincipal/ColConfig"]
 custom_minimum_size = Vector2(0, 1)

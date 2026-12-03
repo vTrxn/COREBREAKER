@@ -25,7 +25,6 @@ const CONTROLES_MENU: Array = [
 
 @onready var cam: Camera3D = $Escenario3D/Camera3D
 @onready var luz_fondo: OmniLight3D = $Escenario3D/LuzAmbar
-@onready var musica: AudioStreamPlayer = $MusicaMenu
 
 @onready var panel_izq: PanelContainer = $UI/HBoxRoot/PanelIzq
 @onready var lbl_titulo: Label = $UI/HBoxRoot/PanelIzq/VBoxMenu/LabelTitulo
@@ -56,9 +55,9 @@ func _ready() -> void:
 		ej.contar_tiempo = false
 	if cam:
 		_cam_base = cam.position
-	if musica:
-		musica.finished.connect(musica.play)
-		musica.play()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("menu", 1.8)
 
 	_aplicar_estilo()
 	panel_der.visible = false
@@ -67,9 +66,9 @@ func _ready() -> void:
 	btn_sectores.pressed.connect(_abrir_panel.bind("sectores"))
 	btn_controles.pressed.connect(_abrir_panel.bind("controles"))
 	btn_ajustes.pressed.connect(_abrir_panel.bind("ajustes"))
-	btn_salir.pressed.connect(func(): get_tree().quit())
+	btn_salir.pressed.connect(_on_salir)
 	btn_cerrar_det.pressed.connect(_cerrar_panel)
-	btn_jugar.grab_focus()
+	EstiloUI.enfocar_sin_sonido(btn_jugar)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -82,6 +81,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _panel_actual.is_empty():
+		var ej := get_node_or_null("/root/EstadoJuego")
+		if ej and ej.has_method("reproducir_ui_back"):
+			ej.reproducir_ui_back()
 		_cerrar_panel()
 		get_viewport().set_input_as_handled()
 
@@ -121,9 +123,16 @@ func _aplicar_estilo() -> void:
 	EstiloUI.estilizar_boton(btn_sectores, false, false)
 	EstiloUI.estilizar_boton(btn_controles, false, false)
 	EstiloUI.estilizar_boton(btn_ajustes, false, false)
-	EstiloUI.estilizar_boton(btn_salir, false, true)
-	EstiloUI.estilizar_boton(btn_cerrar_det, false, false)
+	EstiloUI.estilizar_boton(btn_salir, false, true, EstiloUI.SONIDO_BACK)
+	EstiloUI.estilizar_boton(btn_cerrar_det, false, false, EstiloUI.SONIDO_BACK)
 	btn_cerrar_det.custom_minimum_size = Vector2(90.0, 36.0)
+
+func _on_salir() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej and ej.has_method("salir_del_juego"):
+		ej.salir_del_juego()
+	else:
+		get_tree().quit()
 
 func _on_jugar() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
@@ -160,11 +169,18 @@ func _abrir_panel(cual: String) -> void:
 		_poblar_ajustes()
 
 	panel_der.visible = true
+	_actualizar_sonidos_tabs()
 
 func _cerrar_panel() -> void:
 	_panel_actual = ""
 	panel_der.visible = false
-	btn_jugar.grab_focus()
+	_actualizar_sonidos_tabs()
+	EstiloUI.enfocar_sin_sonido(btn_jugar)
+
+func _actualizar_sonidos_tabs() -> void:
+	EstiloUI.conectar_sonido_boton(btn_sectores, EstiloUI.SONIDO_BACK if _panel_actual == "sectores" else EstiloUI.SONIDO_CLICK)
+	EstiloUI.conectar_sonido_boton(btn_controles, EstiloUI.SONIDO_BACK if _panel_actual == "controles" else EstiloUI.SONIDO_CLICK)
+	EstiloUI.conectar_sonido_boton(btn_ajustes, EstiloUI.SONIDO_BACK if _panel_actual == "ajustes" else EstiloUI.SONIDO_CLICK)
 
 func _poblar_sectores() -> void:
 	var f_cue := EstiloUI.fuente_cuerpo()
@@ -199,7 +215,7 @@ func _poblar_sectores() -> void:
 		if not primer_btn:
 			primer_btn = btn
 	if primer_btn:
-		primer_btn.grab_focus()
+		EstiloUI.enfocar_sin_sonido(primer_btn)
 
 func _poblar_controles() -> void:
 	var f_dat := EstiloUI.fuente_datos()
@@ -226,6 +242,7 @@ func _poblar_controles() -> void:
 func _poblar_ajustes() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
 	var vol_act: float = ej.volumen_master if ej else 1.0
+	var mus_act: float = ej.volumen_musica if ej else 1.0
 	var sens_act: float = ej.sensibilidad_mouse if ej else 0.002
 	var f_cue := EstiloUI.fuente_cuerpo()
 
@@ -239,7 +256,7 @@ func _poblar_ajustes() -> void:
 	sl_v.max_value = 1.0
 	sl_v.step = 0.01
 	sl_v.value = vol_act
-	sl_v.custom_minimum_size = Vector2(0, 26)
+	sl_v.custom_minimum_size = Vector2(0, 24)
 	EstiloUI.estilizar_slider(sl_v)
 	sl_v.value_changed.connect(func(v: float):
 		lbl_v.text = "Volumen general: %d%%" % int(roundf(v * 100.0))
@@ -249,9 +266,25 @@ func _poblar_ajustes() -> void:
 	cont_det.add_child(lbl_v)
 	cont_det.add_child(sl_v)
 
-	var sep := Control.new()
-	sep.custom_minimum_size = Vector2(0, 10)
-	cont_det.add_child(sep)
+	var lbl_m := Label.new()
+	lbl_m.text = "Volumen musica: %d%%" % int(roundf(mus_act * 100.0))
+	lbl_m.add_theme_font_override("font", f_cue)
+	lbl_m.add_theme_font_size_override("font_size", 14)
+	lbl_m.add_theme_color_override("font_color", EstiloUI.TEXTO)
+	var sl_m := HSlider.new()
+	sl_m.min_value = 0.0
+	sl_m.max_value = 1.0
+	sl_m.step = 0.01
+	sl_m.value = mus_act
+	sl_m.custom_minimum_size = Vector2(0, 24)
+	EstiloUI.estilizar_slider(sl_m)
+	sl_m.value_changed.connect(func(v: float):
+		lbl_m.text = "Volumen musica: %d%%" % int(roundf(v * 100.0))
+		if ej:
+			ej.set_volumen_musica(v)
+	)
+	cont_det.add_child(lbl_m)
+	cont_det.add_child(sl_m)
 
 	var lbl_s := Label.new()
 	lbl_s.text = "Sensibilidad del mouse: %.2fx" % (sens_act / 0.002)
@@ -263,7 +296,7 @@ func _poblar_ajustes() -> void:
 	sl_s.max_value = 0.0055
 	sl_s.step = 0.0001
 	sl_s.value = sens_act
-	sl_s.custom_minimum_size = Vector2(0, 26)
+	sl_s.custom_minimum_size = Vector2(0, 24)
 	EstiloUI.estilizar_slider(sl_s)
 	sl_s.value_changed.connect(func(v: float):
 		lbl_s.text = "Sensibilidad del mouse: %.2fx" % (v / 0.002)
@@ -272,4 +305,92 @@ func _poblar_ajustes() -> void:
 	)
 	cont_det.add_child(lbl_s)
 	cont_det.add_child(sl_s)
-	sl_v.grab_focus()
+
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = EstiloUI.BORDE_SUTIL
+	cont_det.add_child(div)
+
+	var lbl_g := Label.new()
+	lbl_g.text = "RENDIMIENTO Y GRAFICOS"
+	lbl_g.add_theme_font_override("font", EstiloUI.fuente_titulo())
+	lbl_g.add_theme_font_size_override("font_size", 13)
+	lbl_g.add_theme_color_override("font_color", EstiloUI.ACENTO)
+	cont_det.add_child(lbl_g)
+
+	var btn_cal := Button.new()
+	btn_cal.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	EstiloUI.estilizar_boton(btn_cal, false, false)
+	var lbl_cal_desc := Label.new()
+	lbl_cal_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_cal_desc.add_theme_font_override("font", f_cue)
+	lbl_cal_desc.add_theme_font_size_override("font_size", 12)
+	lbl_cal_desc.add_theme_color_override("font_color", EstiloUI.TEXTO_SEC)
+
+	var refrescar_cal := func():
+		var c := int(ej.calidad_grafica) if ej else 1
+		var nom := OptimizadorGraficos.NOMBRES_CALIDAD[clampi(c, 0, 2)]
+		btn_cal.text = "CALIDAD GRAFICA: " + nom
+		if c == 0:
+			lbl_cal_desc.text = "Escala 3D 72%, sin sombras dinamicas ni glow, luces y particulas reducidas."
+		elif c == 1:
+			lbl_cal_desc.text = "Escala 3D 86%, sombras medias y atenuacion de luces por distancia."
+		else:
+			lbl_cal_desc.text = "Escala 3D 100%, MSAA 2x, sombras altas y efectos completos."
+	refrescar_cal.call()
+	btn_cal.pressed.connect(func():
+		if ej:
+			ej.set_calidad_grafica((ej.calidad_grafica + 1) % 3)
+		refrescar_cal.call()
+	)
+	cont_det.add_child(btn_cal)
+	cont_det.add_child(lbl_cal_desc)
+
+	var fila_perf := HBoxContainer.new()
+	fila_perf.add_theme_constant_override("separation", 10)
+	cont_det.add_child(fila_perf)
+
+	var btn_vsync := Button.new()
+	btn_vsync.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	EstiloUI.estilizar_boton(btn_vsync, false, false)
+	var refrescar_vs := func():
+		var on := bool(ej.vsync) if ej else true
+		btn_vsync.text = "VSYNC: " + ("SI" if on else "NO")
+	refrescar_vs.call()
+	btn_vsync.pressed.connect(func():
+		if ej:
+			ej.set_vsync(not ej.vsync)
+		refrescar_vs.call()
+	)
+	fila_perf.add_child(btn_vsync)
+
+	var btn_fps := Button.new()
+	btn_fps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	EstiloUI.estilizar_boton(btn_fps, false, false)
+	var ciclos_fps: Array[int] = [0, 60, 120]
+	var refrescar_lim := func():
+		var lim := int(ej.fps_limite) if ej else 0
+		btn_fps.text = "FPS: " + ("LIBRE" if lim == 0 else str(lim))
+	refrescar_lim.call()
+	btn_fps.pressed.connect(func():
+		if ej:
+			var idx := ciclos_fps.find(ej.fps_limite)
+			ej.set_fps_limite(ciclos_fps[(idx + 1) % ciclos_fps.size()])
+		refrescar_lim.call()
+	)
+	fila_perf.add_child(btn_fps)
+
+	var btn_ver_fps := Button.new()
+	btn_ver_fps.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	EstiloUI.estilizar_boton(btn_ver_fps, false, false)
+	var refrescar_ver := func():
+		var on := bool(ej.mostrar_fps) if ej else false
+		btn_ver_fps.text = "MOSTRAR CONTADOR FPS: " + ("SI" if on else "NO")
+	refrescar_ver.call()
+	btn_ver_fps.pressed.connect(func():
+		if ej:
+			ej.set_mostrar_fps(not ej.mostrar_fps)
+		refrescar_ver.call()
+	)
+	cont_det.add_child(btn_ver_fps)
+	EstiloUI.enfocar_sin_sonido(sl_v)

@@ -4,7 +4,6 @@ extends Node3D
 @export var spawner_scrapper: PackedScene
 @export var spawner_torreta: PackedScene
 @export var total_oleadas_reactor: int = 2
-@onready var musica: AudioStreamPlayer = get_node_or_null("MusicaNivel")
 @onready var hud: HUD = get_node_or_null("HUD") as HUD
 @onready var barrera_evacuacion: StaticBody3D = get_node_or_null("SectorReactor/BarreraEvacuacion")
 @onready var luz_reactor: OmniLight3D = get_node_or_null("SectorReactor/LuzNucleo")
@@ -18,7 +17,9 @@ func _ready() -> void:
 	if ej:
 		ej.pausa_bloqueada = false
 		ej.contar_tiempo = true
-	if musica: musica.finished.connect(musica.play); musica.play()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj:
+		mj.reproducir("combate", 0.9)
 	if portal: portal.activar(false)
 	var nodo_pts := get_node_or_null("SectorReactor/PuntosSpawn")
 	var pts: Array[Node] = nodo_pts.get_children() if nodo_pts else []

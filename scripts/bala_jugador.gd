@@ -20,6 +20,11 @@ func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 16
 	body_entered.connect(_on_hit)
+	var l := get_node_or_null("LuzBala") as OmniLight3D
+	var ej := get_node_or_null("/root/EstadoJuego")
+	var cal := int(ej.calidad_grafica) if ej else 1
+	if l and (not con_luz_impacto or cal == 0):
+		l.visible = false
 	if color_personalizado.a > 0.01:
 		var m := get_node_or_null("MeshCubo") as MeshInstance3D
 		if m:
@@ -27,8 +32,7 @@ func _ready() -> void:
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			mat.albedo_color = color_personalizado
 			m.material_override = mat
-		var l := get_node_or_null("LuzBala") as OmniLight3D
-		if l:
+		if l and l.visible:
 			l.light_color = color_personalizado
 			l.light_energy = 3.2
 

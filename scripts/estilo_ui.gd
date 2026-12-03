@@ -16,6 +16,10 @@ const ACENTO_HOVER := Color("#F2AE30")
 const PELIGRO := Color("#FF6154")
 const OPERATIVO := Color("#44D176")
 
+const SONIDO_CLICK := "click"
+const SONIDO_BACK := "back"
+const SONIDO_NINGUNO := "ninguno"
+
 static var _f_titulo: SystemFont = null
 static var _f_cuerpo: SystemFont = null
 static var _f_datos: SystemFont = null
@@ -57,7 +61,7 @@ static func crear_panel_solido(bg: Color = PLACA, borde: Color = BORDE, ancho_iz
 	sb.content_margin_bottom = float(margen_v)
 	return sb
 
-static func estilizar_boton(btn: Button, primario: bool = false, peligro: bool = false) -> void:
+static func estilizar_boton(btn: Button, primario: bool = false, peligro: bool = false, sonido_accion: String = "") -> void:
 	if not btn:
 		return
 	btn.add_theme_font_override("font", fuente_titulo())
@@ -130,6 +134,61 @@ static func estilizar_boton(btn: Button, primario: bool = false, peligro: bool =
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_p)
 	btn.add_theme_stylebox_override("focus", sb_f)
+
+	var tipo_sonido := sonido_accion
+	if tipo_sonido.is_empty():
+		tipo_sonido = SONIDO_BACK if peligro else SONIDO_CLICK
+	conectar_sonido_boton(btn, tipo_sonido)
+
+static func conectar_sonido_boton(btn: BaseButton, sonido_accion: String = SONIDO_CLICK) -> void:
+	if not btn:
+		return
+	btn.set_meta("_ui_sfx_accion", sonido_accion)
+	if btn.has_meta("_ui_sfx_conectado"):
+		return
+	btn.set_meta("_ui_sfx_conectado", true)
+
+	btn.mouse_entered.connect(func():
+		if not is_instance_valid(btn) or btn.disabled or not btn.is_visible_in_tree():
+			return
+		var ej := _obtener_estado_juego(btn)
+		if ej and ej.has_method("reproducir_ui_hover"):
+			ej.reproducir_ui_hover()
+	)
+
+	btn.focus_entered.connect(func():
+		if not is_instance_valid(btn) or btn.disabled or not btn.is_visible_in_tree():
+			return
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			return
+		var ej := _obtener_estado_juego(btn)
+		if ej and ej.has_method("reproducir_ui_hover"):
+			ej.reproducir_ui_hover()
+	)
+
+	btn.pressed.connect(func():
+		if not is_instance_valid(btn):
+			return
+		var tipo := str(btn.get_meta("_ui_sfx_accion", SONIDO_CLICK))
+		if tipo == SONIDO_NINGUNO:
+			return
+		var ej := _obtener_estado_juego(btn)
+		if ej and ej.has_method("reproducir_sonido_ui"):
+			ej.reproducir_sonido_ui(tipo)
+	)
+
+static func enfocar_sin_sonido(ctrl: Control) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	var ej := _obtener_estado_juego(ctrl)
+	if ej and ej.has_method("silenciar_hover_ui"):
+		ej.silenciar_hover_ui(120)
+	ctrl.grab_focus()
+
+static func _obtener_estado_juego(nodo: Node) -> Node:
+	if not is_instance_valid(nodo) or not nodo.is_inside_tree():
+		return null
+	return nodo.get_node_or_null("/root/EstadoJuego")
 
 static func estilizar_slider(sl: HSlider) -> void:
 	if not sl:

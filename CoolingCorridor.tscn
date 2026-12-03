@@ -10,7 +10,6 @@
 [ext_resource type="PackedScene" path="res://EstructuraDeslizamiento.tscn" id="8_slide"]
 [ext_resource type="Script" uid="uid://dn37ioyxx2s2a" path="res://scripts/pad_impulso.gd" id="9_pad"]
 [ext_resource type="Script" uid="uid://eqhnwdtukkj" path="res://scripts/zona_toxica.gd" id="10_toxica"]
-[ext_resource type="AudioStream" uid="uid://c82cp147orkbn" path="res://audio/musica_nivel.mp3" id="11_musica"]
 [ext_resource type="AudioStream" uid="uid://crs31ddfkgbjd" path="res://audio/salto.mp3" id="12_salto"]
 [ext_resource type="Texture2D" uid="uid://pdhlmfrwvkas" path="res://texturas/piso_nave.png" id="13_tpiso"]
 [ext_resource type="Texture2D" uid="uid://choq4wdsxnuue" path="res://texturas/piso_nave_normal.png" id="14_tpiso_norm"]
@@ -517,10 +516,6 @@ transform = Transform3D(0.90631, -0.29884, 0.29884, 0, 0.70711, 0.70711, -0.4226
 light_color = Color(0.7, 0.86, 1, 1)
 light_energy = 0.45
 shadow_enabled = true
-
-[node name="MusicaNivel" type="AudioStreamPlayer" parent="." unique_id=422885440]
-stream = ExtResource("11_musica")
-volume_db = -5.0
 
 [node name="Jugador" parent="." unique_id=326401835 instance=ExtResource("2_jugador")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 2)
