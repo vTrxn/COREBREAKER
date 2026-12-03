@@ -53,6 +53,18 @@ size = Vector3(68, 18, 4)
 [sub_resource type="SphereShape3D" id="Shape_hito"]
 radius = 6.5
 
+[sub_resource type="StandardMaterial3D" id="Mat_haz_torre"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_color = Color(0.95, 0.64, 0.22, 0.22)
+
+[sub_resource type="CylinderMesh" id="Mesh_haz_torre"]
+material = SubResource("Mat_haz_torre")
+top_radius = 0.16
+bottom_radius = 0.65
+height = 42.0
+
 [node name="DesiertoTierra" type="Node3D"]
 script = ExtResource("1_des")
 
@@ -138,6 +150,10 @@ transform = Transform3D(0.7, 0, -0.71, 0, 0.95, 0, 0.71, 0, 0.7, 12, -0.2, -78)
 
 [node name="TorreFinal" parent="Ruinas" instance=ExtResource("9_torre_fin")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -96)
+
+[node name="HazBaliza" type="MeshInstance3D" parent="Ruinas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 21, -96)
+mesh = SubResource("Mesh_haz_torre")
 
 [node name="Balizas" type="Node3D" parent="."]
 

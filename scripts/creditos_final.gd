@@ -1,59 +1,177 @@
 extends CanvasLayer
-var BLOQUES: Array = [
+
+const BLOQUES: Array = [
 	["DESARROLLO Y DISENO", "Robinson David Aranda (vTrxn)\nDaniel Alfonso"],
 	["PRODUCCION", "N.P.I."],
-	["HERRAMIENTAS", "Godot Engine\nBlender"],
-	["EPILOGO", "SECTOR 00 // TIERRA\nFIN DE LA TRANSMISION"],
+	["MOTOR Y MODELADO", "Godot Engine\nBlender"],
 ]
 
 var _tw_scroll: Tween = null
 var _box: VBoxContainer
+var _acciones: HBoxContainer
+var _btn_menu: Button
 var _btn_salir: Button
-var _y_fin: float = 120.0
+var _y_fin: float = 96.0
 var _terminado: bool = false
 
 func _ready() -> void:
-	layer = 50; process_mode = Node.PROCESS_MODE_ALWAYS
-	var fondo := ColorRect.new(); fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fondo.color = Color(0.02, 0.02, 0.03, 0.0); add_child(fondo)
-	_box = VBoxContainer.new(); _box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_box.add_theme_constant_override("separation", 14); _box.custom_minimum_size = Vector2(620, 0)
-	_box.modulate.a = 0.0; add_child(_box)
-	_agregar_lbl("COREBREAKER", 38, Color(0.96, 0.72, 0.24))
-	_agregar_lbl("YA NO QUEDA NADIE EN LA TIERRA", 13, Color(0.22, 0.9, 1.0))
+	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		ej.pausa_bloqueada = true
+		ej.contar_tiempo = false
+
+	var fondo := ColorRect.new()
+	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fondo.color = Color(EstiloUI.FONDO.r, EstiloUI.FONDO.g, EstiloUI.FONDO.b, 0.0)
+	add_child(fondo)
+
+	_box = VBoxContainer.new()
+	_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_box.add_theme_constant_override("separation", 14)
+	_box.custom_minimum_size = Vector2(560, 0)
+	_box.modulate.a = 0.0
+	add_child(_box)
+
+	_agregar_lbl("COREBREAKER", 44, EstiloUI.TEXTO, true)
+	_agregar_lbl("SECTOR 00: SUPERFICIE TERRESTRE", 13, EstiloUI.ACENTO, true)
+
+	var div1 := ColorRect.new()
+	div1.custom_minimum_size = Vector2(220, 2)
+	div1.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	div1.color = EstiloUI.ACENTO
+	_box.add_child(div1)
+
+	if ej and ej.partida_iniciada:
+		_agregar_resumen_real(ej)
+
 	for b in BLOQUES:
-		_agregar_lbl(b[0], 12, Color(0.96, 0.72, 0.24))
-		_agregar_lbl(b[1], 16, Color(0.92, 0.94, 0.97))
-	_btn_salir = Button.new(); _btn_salir.text = "SALIR"; _btn_salir.custom_minimum_size = Vector2(180, 38)
-	_btn_salir.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; _btn_salir.modulate.a = 0.0
-	_btn_salir.disabled = true; _btn_salir.pressed.connect(func(): get_tree().quit()); _box.add_child(_btn_salir)
+		_agregar_lbl(b[0], 12, EstiloUI.ACENTO, true)
+		_agregar_lbl(b[1], 16, EstiloUI.TEXTO, false)
+
+	var esp := Control.new()
+	esp.custom_minimum_size = Vector2(0, 12)
+	_box.add_child(esp)
+
+	_acciones = HBoxContainer.new()
+	_acciones.alignment = BoxContainer.ALIGNMENT_CENTER
+	_acciones.add_theme_constant_override("separation", 14)
+	_acciones.modulate.a = 0.0
+	_box.add_child(_acciones)
+
+	_btn_menu = Button.new()
+	_btn_menu.text = "VOLVER AL MENU"
+	_btn_menu.custom_minimum_size = Vector2(200, 44)
+	_btn_menu.disabled = true
+	EstiloUI.estilizar_boton(_btn_menu, true, false)
+	_btn_menu.pressed.connect(_on_volver_menu)
+	_acciones.add_child(_btn_menu)
+
+	_btn_salir = Button.new()
+	_btn_salir.text = "SALIR"
+	_btn_salir.custom_minimum_size = Vector2(150, 44)
+	_btn_salir.disabled = true
+	EstiloUI.estilizar_boton(_btn_salir, false, true)
+	_btn_salir.pressed.connect(func(): get_tree().quit())
+	_acciones.add_child(_btn_salir)
+
 	await get_tree().process_frame
 	var vp := get_viewport().get_visible_rect().size
 	_box.size = _box.get_combined_minimum_size()
-	_box.position = Vector2((vp.x - _box.size.x) * 0.5, vp.y + 40.0)
-	_y_fin = maxf(36.0, (vp.y - _box.size.y) * 0.5)
+	_box.position = Vector2((vp.x - _box.size.x) * 0.5, vp.y + 36.0)
+	_y_fin = maxf(32.0, (vp.y - _box.size.y) * 0.5)
+
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var tw := create_tween()
-	tw.tween_property(fondo, "color:a", 1.0, 1.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fondo, "color:a", 1.0, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(_iniciar_scroll)
+
+func _agregar_resumen_real(ej: Node) -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", EstiloUI.crear_panel_solido(EstiloUI.PLACA, EstiloUI.BORDE, 3, EstiloUI.ACENTO, 22, 14))
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.custom_minimum_size = Vector2(460, 0)
+	_box.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	panel.add_child(vb)
+
+	var tit := Label.new()
+	tit.text = "REGISTRO DE OPERACION"
+	tit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tit.add_theme_font_override("font", EstiloUI.fuente_titulo())
+	tit.add_theme_font_size_override("font_size", 12)
+	tit.add_theme_color_override("font_color", EstiloUI.ACENTO)
+	vb.add_child(tit)
+
+	var mins := int(ej.tiempo_partida) / 60
+	var segs := int(ej.tiempo_partida) % 60
+	var fila := HBoxContainer.new()
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 34)
+	vb.add_child(fila)
+
+	_agregar_dato(fila, "TIEMPO", "%02d:%02d" % [mins, segs])
+	_agregar_dato(fila, "BAJAS", str(ej.bajas_totales))
+	_agregar_dato(fila, "PARRIES", str(ej.parries_totales))
+
+func _agregar_dato(parent: Node, etiq: String, valor: String) -> void:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	var lv := Label.new()
+	lv.text = valor
+	lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lv.add_theme_font_override("font", EstiloUI.fuente_datos())
+	lv.add_theme_font_size_override("font_size", 24)
+	lv.add_theme_color_override("font_color", EstiloUI.TEXTO)
+	var le := Label.new()
+	le.text = etiq
+	le.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le.add_theme_font_override("font", EstiloUI.fuente_titulo())
+	le.add_theme_font_size_override("font_size", 11)
+	le.add_theme_color_override("font_color", EstiloUI.TEXTO_SEC)
+	vb.add_child(lv)
+	vb.add_child(le)
+	parent.add_child(vb)
 
 func _iniciar_scroll() -> void:
 	_box.modulate.a = 1.0
 	_tw_scroll = create_tween()
-	_tw_scroll.tween_property(_box, "position:y", _y_fin, 8.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tw_scroll.tween_property(_box, "position:y", _y_fin, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tw_scroll.tween_callback(_al_finalizar)
 
 func _al_finalizar() -> void:
-	if _terminado: return
-	_terminado = true; _btn_salir.disabled = false
-	var tw := create_tween(); tw.tween_property(_btn_salir, "modulate:a", 1.0, 0.6)
-	_btn_salir.grab_focus()
+	if _terminado:
+		return
+	_terminado = true
+	_btn_menu.disabled = false
+	_btn_salir.disabled = false
+	var tw := create_tween()
+	tw.tween_property(_acciones, "modulate:a", 1.0, 0.5)
+	_btn_menu.grab_focus()
+
+func _on_volver_menu() -> void:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("viajar_a"):
+		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "")
+	else:
+		get_tree().change_scene_to_file("res://MenuPrincipal.tscn")
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _terminado or not _tw_scroll or not _tw_scroll.is_valid(): return
+	if _terminado or not _tw_scroll or not _tw_scroll.is_valid():
+		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed):
-		_tw_scroll.kill(); _box.position.y = _y_fin; _al_finalizar()
+		_tw_scroll.kill()
+		_box.position.y = _y_fin
+		_al_finalizar()
 
-func _agregar_lbl(txt: String, sz: int, col: Color) -> void:
-	var l := Label.new(); l.text = txt; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", sz); l.add_theme_color_override("font_color", col); _box.add_child(l)
+func _agregar_lbl(txt: String, sz: int, col: Color, es_titulo: bool) -> void:
+	var l := Label.new()
+	l.text = txt
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", EstiloUI.fuente_titulo() if es_titulo else EstiloUI.fuente_cuerpo())
+	l.add_theme_font_size_override("font_size", sz)
+	l.add_theme_color_override("font_color", col)
+	_box.add_child(l)
