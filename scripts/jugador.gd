@@ -43,6 +43,7 @@ var cam_y_slide: float = 0.75
 var vel_slide_impulso: float = 11.2
 
 var _estaba_en_piso: bool = true
+var _estaba_sangrando: bool = false
 var _trauma: float = 0.0
 var _t_shake: float = 0.0
 var _fov_base: float = 75.0
@@ -76,6 +77,7 @@ func _sincronizar_config() -> void:
 func establecer_modo_pacifico(activo: bool) -> void:
 	modo_pacifico = activo
 	t_quieto = 0.0
+	_estaba_sangrando = false
 	alerta_sangrado.emit(false)
 	if arma:
 		arma.visible = not activo
@@ -114,10 +116,15 @@ func _physics_process(delta: float) -> void:
 
 	if modo_pacifico:
 		t_quieto = 0.0
+		if _estaba_sangrando:
+			_estaba_sangrando = false
+			alerta_sangrado.emit(false)
 	else:
 		t_quieto += delta
 		var sangrando := t_quieto > 15.0
-		alerta_sangrado.emit(sangrando)
+		if sangrando != _estaba_sangrando:
+			_estaba_sangrando = sangrando
+			alerta_sangrado.emit(sangrando)
 		if sangrando:
 			recibir_dano(2.0 * delta)
 
@@ -271,6 +278,9 @@ func agregar_trauma(cantidad: float) -> void:
 
 func notificar_impacto(_pos_hit: Vector3, dmg: float, es_fuerte: bool = false) -> void:
 	t_quieto = 0.0
+	if _estaba_sangrando:
+		_estaba_sangrando = false
+		alerta_sangrado.emit(false)
 	dano_infligido.emit(dmg)
 	if audio_p:
 		audio_p.hitmarker(es_fuerte)
@@ -303,6 +313,16 @@ func recibir_dano(cantidad: float, origen: Vector3 = Vector3.INF) -> void:
 		dano_recibido.emit(cantidad, origen)
 	if hp <= 0.0:
 		muerto = true
+		_trauma = 0.0
+		_fov_extra = 0.0
+		if _estaba_sangrando:
+			_estaba_sangrando = false
+			alerta_sangrado.emit(false)
+		if cam:
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
+			cam.rotation.z = 0.0
+			cam.fov = _fov_base
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if audio_p:
 			audio_p.actualizar(false, 0.0, hp_max)
