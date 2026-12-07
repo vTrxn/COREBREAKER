@@ -17,6 +17,7 @@ func _ready() -> void:
 	if ej:
 		ej.pausa_bloqueada = false
 		ej.contar_tiempo = true
+		ej.registrar_entrada_sector("res://CoolingCorridor.tscn")
 	var mj := get_node_or_null("/root/MusicaJuego")
 	if mj:
 		mj.reproducir("combate", 0.9)

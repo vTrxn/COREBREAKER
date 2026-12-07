@@ -53,6 +53,7 @@ func _ready() -> void:
 		ej.resetear_tiempo()
 		ej.pausa_bloqueada = true
 		ej.contar_tiempo = false
+		ej.limpiar_snapshot_sector()
 	if cam:
 		_cam_base = cam.position
 	var mj := get_node_or_null("/root/MusicaJuego")
@@ -205,9 +206,11 @@ func _poblar_sectores() -> void:
 					ej.iniciar_nueva_partida()
 				else:
 					ej.partida_iniciada = false
+					ej.arma_actual = 0
 					ej.cargas_espada = 1 if sec["escena"] == "res://CustodioArena.tscn" else 0
 					ej.progreso_espada = 0.0
 					ej.contar_tiempo = false
+					ej.limpiar_snapshot_sector()
 			_ir_a_escena(sec["escena"], "SECTOR %s: %s" % [sec["codigo"], sec["nombre"]], sec["desc"])
 		)
 		var desc := Label.new()

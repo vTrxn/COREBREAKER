@@ -17,6 +17,7 @@ func _ready() -> void:
 		if not ej.partida_iniciada:
 			ej.iniciar_nueva_partida()
 		ej.contar_tiempo = true
+		ej.registrar_entrada_sector("res://Mundo.tscn")
 	var mj := get_node_or_null("/root/MusicaJuego")
 	if mj:
 		mj.reproducir("combate", 0.9)

@@ -32,6 +32,8 @@ func _ready() -> void:
 	var jug := get_node_or_null("Jugador") as Jugador
 	if jug and jug.espada:
 		jug.espada.garantizar_carga_minima(1)
+	if ej:
+		ej.registrar_entrada_sector("res://CustodioArena.tscn")
 	var mj := get_node_or_null("/root/MusicaJuego")
 	if mj:
 		mj.reproducir("menu", 1.2, -13.5)

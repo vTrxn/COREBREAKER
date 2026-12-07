@@ -159,7 +159,7 @@ func _on_reiniciar() -> void:
 	get_tree().paused = false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
-		ej.resetear_tiempo()
+		ej.restaurar_sector()
 	get_tree().reload_current_scene()
 
 func _on_ir_menu() -> void:
@@ -172,6 +172,7 @@ func _on_ir_menu() -> void:
 	if ej:
 		ej.resetear_tiempo()
 		ej.contar_tiempo = false
+		ej.limpiar_snapshot_sector()
 	if tn and tn.has_method("viajar_a"):
 		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "Volviendo al menu principal")
 	else:

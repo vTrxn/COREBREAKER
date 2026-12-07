@@ -42,6 +42,7 @@ var _sfx_ui_back: AudioStreamPlayer = null
 var _ultimo_hover_ui_ms: int = -1000
 var _hover_ui_bloqueado_hasta_ms: int = 0
 var _saliendo_juego: bool = false
+var _snapshot_sector: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -273,7 +274,41 @@ func iniciar_nueva_partida() -> void:
 	dano_recibido_total = 0.0
 	contar_tiempo = true
 	pausa_bloqueada = false
+	_snapshot_sector.clear()
 	resetear_tiempo()
+
+func registrar_entrada_sector(ruta_escena: String) -> void:
+	if ruta_escena.is_empty():
+		return
+	if str(_snapshot_sector.get("escena", "")) == ruta_escena:
+		return
+	_snapshot_sector = {
+		"escena": ruta_escena,
+		"cargas_espada": cargas_espada,
+		"progreso_espada": progreso_espada,
+		"arma_actual": arma_actual,
+		"partida_iniciada": partida_iniciada,
+		"tiempo_partida": tiempo_partida,
+		"bajas_totales": bajas_totales,
+		"parries_totales": parries_totales,
+		"dano_recibido_total": dano_recibido_total,
+	}
+
+func restaurar_sector() -> void:
+	resetear_tiempo()
+	if _snapshot_sector.is_empty():
+		return
+	cargas_espada = int(_snapshot_sector.get("cargas_espada", 0))
+	progreso_espada = float(_snapshot_sector.get("progreso_espada", 0.0))
+	arma_actual = int(_snapshot_sector.get("arma_actual", 0))
+	partida_iniciada = bool(_snapshot_sector.get("partida_iniciada", false))
+	tiempo_partida = float(_snapshot_sector.get("tiempo_partida", 0.0))
+	bajas_totales = int(_snapshot_sector.get("bajas_totales", 0))
+	parries_totales = int(_snapshot_sector.get("parries_totales", 0))
+	dano_recibido_total = float(_snapshot_sector.get("dano_recibido_total", 0.0))
+
+func limpiar_snapshot_sector() -> void:
+	_snapshot_sector.clear()
 
 func guardar_estado_jugador(jug: Node) -> void:
 	if not jug:
