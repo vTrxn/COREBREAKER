@@ -7,12 +7,15 @@ static var _cache_mallas: Dictionary = {}
 static var _activas: int = 0
 
 @onready var luz: OmniLight3D = $LuzImpacto
+var _contabilizada: bool = false
 
 func _ready() -> void:
 	emitting = false
 
 func _exit_tree() -> void:
-	_activas = maxi(0, _activas - 1)
+	if _contabilizada:
+		_contabilizada = false
+		_activas = maxi(0, _activas - 1)
 
 func activar(pos: Vector3, dir_n: Vector3, col: Color = Color(0.15, 1.0, 0.3, 1.0), con_luz: bool = true) -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
@@ -21,7 +24,9 @@ func activar(pos: Vector3, dir_n: Vector3, col: Color = Color(0.15, 1.0, 0.3, 1.
 	if _activas >= max_act:
 		queue_free()
 		return
-	_activas += 1
+	if not _contabilizada:
+		_contabilizada = true
+		_activas += 1
 	var mult_amt := 0.45 if cal == 0 else (0.75 if cal == 1 else 1.0)
 	amount = maxi(6, int(roundf(float(amount) * mult_amt)))
 	global_position = pos
@@ -38,8 +43,11 @@ func activar(pos: Vector3, dir_n: Vector3, col: Color = Color(0.15, 1.0, 0.3, 1.
 		else:
 			luz.visible = false
 			luz.light_energy = 0.0
-	var t := get_tree().create_timer(lifetime + 0.1)
-	t.timeout.connect(queue_free)
+	if is_inside_tree():
+		var t := get_tree().create_timer(lifetime + 0.1)
+		t.timeout.connect(queue_free)
+	else:
+		queue_free()
 
 static func _obtener_malla_color(col: Color) -> BoxMesh:
 	var clave := col.to_html(false)
@@ -70,7 +78,10 @@ static func estallar(origen: Node3D, col: Color, escala: float = 1.6) -> void:
 		p.luz.light_energy = 5.2
 
 static func flash_malla(modelo: Node3D, col: Color = Color(1.0, 1.0, 1.0, 1.0), dur: float = 0.065) -> void:
-	if not modelo or not modelo.is_inside_tree():
+	if not modelo or not is_instance_valid(modelo) or not modelo.is_inside_tree():
+		return
+	var tree := modelo.get_tree()
+	if not tree:
 		return
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -79,12 +90,20 @@ static func flash_malla(modelo: Node3D, col: Color = Color(1.0, 1.0, 1.0, 1.0), 
 	modelo.set_meta("_fid", id)
 	var mallas := modelo.find_children("*", "MeshInstance3D", true, false)
 	for m in mallas:
-		(m as MeshInstance3D).material_override = mat
-	await modelo.get_tree().create_timer(dur).timeout
+		var mi := m as MeshInstance3D
+		if mi:
+			if not mi.has_meta("_flash_mat_prev"):
+				mi.set_meta("_flash_mat_prev", mi.material_override)
+			mi.material_override = mat
+	await tree.create_timer(dur).timeout
 	if is_instance_valid(modelo) and int(modelo.get_meta("_fid", 0)) == id:
 		for m in mallas:
-			if is_instance_valid(m):
-				(m as MeshInstance3D).material_override = null
+			if is_instance_valid(m) and m is MeshInstance3D:
+				var mi := m as MeshInstance3D
+				var prev := mi.get_meta("_flash_mat_prev", null) as Material
+				mi.material_override = prev
+				if mi.has_meta("_flash_mat_prev"):
+					mi.remove_meta("_flash_mat_prev")
 
 static func morir_enemigo(enemigo: Node3D, col: Color, player: Node, audio: AudioStreamPlayer3D) -> void:
 	estallar(enemigo, col, 1.6)
