@@ -497,7 +497,7 @@ func _estado_golpe_sismico(delta: float, dist: float, dir_xz: Vector3) -> void:
 		if golpe_directo:
 			onda.marcar_jugador_golpeado()
 		get_parent().add_child(onda)
-		onda.global_position = Vector3(global_position.x, 0.06, global_position.z)
+		onda.global_position = Vector3(global_position.x, global_position.y + 0.06, global_position.z)
 		ParticulasImpacto.estallar(self, Color(1.0, 0.65, 0.12), 1.9)
 		_volver_a_perseguir(1.65 if fase < 3 else 1.25)
 
@@ -838,6 +838,11 @@ func recibir_dano(cantidad: float, es_parry: bool = false) -> void:
 		_escudos_usados += 1
 		escudo_activo = true
 		_ocultar_haz()
+		_tiros_rest = 0
+		_t_tiro = 0.0
+		_embestida_impacto = false
+		velocity.x = 0.0
+		velocity.z = 0.0
 		estado = Estado.PERSEGUIR
 		t_decision = 1.4
 		ataque_anunciado.emit("")
@@ -855,6 +860,8 @@ func recibir_dano(cantidad: float, es_parry: bool = false) -> void:
 
 	muerto = true
 	activo = false
+	_tiros_rest = 0
+	velocity = Vector3.ZERO
 	_ocultar_haz()
 	remove_from_group("enemigos")
 	ataque_anunciado.emit("")

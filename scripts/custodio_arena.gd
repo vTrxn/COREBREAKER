@@ -158,6 +158,12 @@ func _on_boss_derrotado() -> void:
 	for e in get_tree().get_nodes_in_group("enemigos"):
 		if is_instance_valid(e) and not (e is Custodio) and not (e is ReactorEscudo) and e.has_method("recibir_dano"):
 			e.recibir_dano(9999.0)
+	for pr in get_tree().get_nodes_in_group("proyectiles"):
+		if is_instance_valid(pr) and not (pr is Proyectil and (pr as Proyectil).parreado):
+			pr.queue_free()
+	for ch in get_children():
+		if is_instance_valid(ch) and (ch is MorteroFision or ch is OndaSismica):
+			ch.queue_free()
 	if hud:
 		hud.mostrar_estado("CUSTODIO DESTRUIDO", "Colapso del nucleo en curso...")
 	await get_tree().create_timer(2.15).timeout
