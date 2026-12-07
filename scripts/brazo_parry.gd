@@ -104,19 +104,34 @@ func _barrer_objetivos() -> void:
 	var fwd := -cam.global_transform.basis.z
 	var cp := origen + fwd * 1.0
 	for pn in get_tree().get_nodes_in_group("proyectiles"):
-		if pn is Proyectil and is_instance_valid(pn) and not (pn as Proyectil).parreado and (pn as Proyectil).global_position.distance_to(cp) <= RANGO_PROYECTIL:
-			desviar(pn as Proyectil)
+		if pn is Proyectil and is_instance_valid(pn):
+			var pr := pn as Proyectil
+			if not pr.parreado and not pr.impactado and pr.global_position.distance_to(cp) <= RANGO_PROYECTIL and _tiene_linea_vista(origen, pr.global_position):
+				desviar(pr)
 	for e in get_tree().get_nodes_in_group("enemigos"):
-		if e is Node3D and is_instance_valid(e):
+		if e is Node3D and is_instance_valid(e) and not e.is_queued_for_deletion() and e.get("muerto") != true:
 			var ce := (e as Node3D).global_position + Vector3.UP * 0.9
-			if origen.distance_to(ce) <= RANGO_ENEMIGO and fwd.dot((ce - origen).normalized()) > 0.35:
+			if origen.distance_to(ce) <= RANGO_ENEMIGO and fwd.dot((ce - origen).normalized()) > 0.35 and _tiene_linea_vista(origen, ce):
 				golpear_enemigo(e)
 
+func _tiene_linea_vista(desde: Vector3, hasta: Vector3) -> bool:
+	if not is_inside_tree() or desde.distance_squared_to(hasta) <= 0.04:
+		return true
+	var w3d := get_world_3d()
+	if not w3d:
+		return true
+	var q := PhysicsRayQueryParameters3D.create(desde, hasta, 1)
+	q.collide_with_areas = false
+	q.collide_with_bodies = true
+	return not w3d.direct_space_state.intersect_ray(q)
+
 func desviar(proy: Proyectil) -> void:
-	if not proy or proy.parreado or proy in objetivos_golpeados:
+	if not proy or not is_instance_valid(proy) or proy.impactado or proy.parreado or proy in objetivos_golpeados:
+		return
+	var origen := cam.global_position if cam else global_position
+	if not _tiene_linea_vista(origen, proy.global_position):
 		return
 	objetivos_golpeados.append(proy)
-	var origen := cam.global_position if cam else global_position
 	var fwd := -cam.global_transform.basis.z if cam else -global_transform.basis.z
 	var pt_mira := origen + fwd * 60.0
 	if raycast:
@@ -131,7 +146,9 @@ func desviar(proy: Proyectil) -> void:
 	_feedback_parry(true, 20.0, 25.0, proy.global_position, 5.5, 0.085)
 
 func golpear_enemigo(enemigo: Node) -> void:
-	if not enemigo or enemigo in objetivos_golpeados:
+	if not enemigo or not is_instance_valid(enemigo) or enemigo.is_queued_for_deletion() or enemigo.get("muerto") == true or enemigo in objetivos_golpeados:
+		return
+	if cam and enemigo is Node3D and not _tiene_linea_vista(cam.global_position, (enemigo as Node3D).global_position + Vector3.UP * 0.9):
 		return
 	objetivos_golpeados.append(enemigo)
 	var fwd := -cam.global_transform.basis.z if cam else -global_transform.basis.z
