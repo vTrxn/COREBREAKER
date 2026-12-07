@@ -4,6 +4,7 @@ extends Node3D
 signal cambio_cargas_espada(actual: int, maxima: int)
 signal cambio_progreso_espada(progreso: float, cargas_actuales: int, cargas_maximas: int)
 signal espada_cargada(indice: int)
+signal corte_sin_cargas()
 
 const RANGO_CORTE := 5.2
 const RANGO_CERCANO := 2.6
@@ -33,6 +34,7 @@ var cargas: int = 0
 var carga_progreso: float = 0.0
 var cortando: bool = false
 var tw_corte: Tween = null
+var _cd_aviso_sin_cargas: float = 0.0
 
 func _ready() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
@@ -61,11 +63,21 @@ func garantizar_carga_minima(minimo: int) -> void:
 		cambio_progreso_espada.emit(carga_progreso, cargas, cargas_max)
 
 func _process(delta: float) -> void:
+	if _cd_aviso_sin_cargas > 0.0:
+		_cd_aviso_sin_cargas = maxf(0.0, _cd_aviso_sin_cargas - delta)
 	if luz and luz.light_energy > 0.0:
 		luz.light_energy = move_toward(luz.light_energy, 0.0, delta * 24.0)
 
 func ejecutar_corte(p: Jugador) -> void:
-	if cortando or cargas <= 0:
+	if cortando:
+		return
+	if cargas <= 0:
+		if _cd_aviso_sin_cargas <= 0.0:
+			_cd_aviso_sin_cargas = 0.35
+			corte_sin_cargas.emit()
+			var ej := get_node_or_null("/root/EstadoJuego")
+			if ej and ej.has_method("reproducir_ui_back"):
+				ej.reproducir_ui_back()
 		return
 	cortando = true
 	var impactos := _aplicar_dano_corte(p)

@@ -53,6 +53,7 @@ func _ready() -> void:
 		if p.espada and hud_espadas:
 			p.espada.cambio_progreso_espada.connect(hud_espadas.actualizar_estado)
 			p.espada.espada_cargada.connect(hud_espadas.activar_parpadeo)
+			p.espada.corte_sin_cargas.connect(hud_espadas.activar_aviso_sin_cargas)
 			hud_espadas.actualizar_estado(p.espada.carga_progreso, p.espada.cargas, p.espada.cargas_max)
 	if sangrado_panel:
 		sangrado_panel.visible = false

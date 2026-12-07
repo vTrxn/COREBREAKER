@@ -13,6 +13,7 @@ var progreso_obj: float = 0.0
 var progreso_visual: float = 0.0
 var flash_timers: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
 var _t_anim: float = 0.0
+var _aviso_sin_cargas: float = 0.0
 
 var _tex_borde: ImageTexture = null
 var _tex_relleno: ImageTexture = null
@@ -41,6 +42,10 @@ func activar_parpadeo(indice: int) -> void:
 	flash_timers[indice] = DURACION_PARPADEO
 	queue_redraw()
 
+func activar_aviso_sin_cargas() -> void:
+	_aviso_sin_cargas = 0.45
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	var necesita_redibujar := false
 	_t_anim += delta
@@ -54,6 +59,10 @@ func _process(delta: float) -> void:
 		if flash_timers[i] > 0.0:
 			flash_timers[i] = maxf(0.0, flash_timers[i] - delta)
 			necesita_redibujar = true
+
+	if _aviso_sin_cargas > 0.0:
+		_aviso_sin_cargas = maxf(0.0, _aviso_sin_cargas - delta)
+		necesita_redibujar = true
 
 	if necesita_redibujar:
 		queue_redraw()
@@ -133,8 +142,11 @@ func _preparar_texturas_espada() -> void:
 	_tex_relleno = ImageTexture.create_from_image(img_relleno)
 
 func _draw() -> void:
-	var col_izq := EstiloUI.OPERATIVO if cargas > 0 else EstiloUI.BORDE
-	EstiloUI.dibujar_placa_chaflan(self, Rect2(Vector2.ZERO, size), 10.0, EstiloUI.PLACA, EstiloUI.BORDE, col_izq)
+	var en_aviso := _aviso_sin_cargas > 0.0 and cargas <= 0
+	var pulso_aviso := 0.5 + 0.5 * sin(_aviso_sin_cargas * 28.0) if en_aviso else 0.0
+	var col_izq := EstiloUI.OPERATIVO if cargas > 0 else (EstiloUI.BORDE.lerp(EstiloUI.PELIGRO, pulso_aviso) if en_aviso else EstiloUI.BORDE)
+	var col_borde_panel := EstiloUI.BORDE.lerp(EstiloUI.PELIGRO, pulso_aviso * 0.85) if en_aviso else EstiloUI.BORDE
+	EstiloUI.dibujar_placa_chaflan(self, Rect2(Vector2.ZERO, size), 10.0, EstiloUI.PLACA, col_borde_panel, col_izq)
 
 	var f_tit := EstiloUI.fuente_titulo()
 	var f_dat := EstiloUI.fuente_datos()
@@ -146,8 +158,9 @@ func _draw() -> void:
 	var info_x := 14.0 + float(cargas_max) * (TAM_ESPADA + ESPACIO_ESPADAS) + 6.0
 	var info_w := maxf(60.0, size.x - info_x - 12.0)
 	draw_string(f_tit, Vector2(info_x, 22.0), "FILO [V]", HORIZONTAL_ALIGNMENT_LEFT, info_w, 11, EstiloUI.TEXTO_SEC)
-	var estado := "LISTO %d/%d" % [cargas, cargas_max] if cargas > 0 else "CARGANDO"
-	draw_string(f_dat, Vector2(info_x, 38.0), estado, HORIZONTAL_ALIGNMENT_LEFT, info_w, 13, EstiloUI.OPERATIVO if cargas > 0 else EstiloUI.TEXTO)
+	var estado := "LISTO %d/%d" % [cargas, cargas_max] if cargas > 0 else ("SIN CARGAS" if en_aviso else "CARGANDO")
+	var col_estado := EstiloUI.OPERATIVO if cargas > 0 else (EstiloUI.PELIGRO if en_aviso else EstiloUI.TEXTO)
+	draw_string(f_dat, Vector2(info_x, 38.0), estado, HORIZONTAL_ALIGNMENT_LEFT, info_w, 13, col_estado)
 
 	var bar_rect := Rect2(14.0, size.y - 14.0, size.x - 28.0, ALTURA_BARRA)
 	var fill_frac := 1.0 if cargas >= cargas_max else clampf(progreso_visual, 0.0, 1.0)
