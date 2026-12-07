@@ -34,6 +34,15 @@ static func aplicar_a_escena(raiz: Node, calidad: int) -> void:
 	var cont_omni := _contar_omnis(raiz)
 	_procesar_nodo(raiz, c, cont_omni, false)
 
+static func aplicar_a_subarbol(nodo: Node, tree: SceneTree = null) -> void:
+	if not nodo or not is_instance_valid(nodo):
+		return
+	var t := tree if tree else (nodo.get_tree() if nodo.is_inside_tree() else null)
+	var ej := t.root.get_node_or_null("EstadoJuego") if t and t.root else null
+	var cal := clampi(int(ej.calidad_grafica), 0, 2) if ej else 1
+	var raiz := t.current_scene if t and t.current_scene else nodo
+	_procesar_nodo(nodo, cal, _contar_omnis(raiz), false)
+
 static func _contar_omnis(nodo: Node) -> int:
 	var n := 1 if nodo is OmniLight3D else 0
 	for ch in nodo.get_children():

@@ -81,6 +81,7 @@ func _spawnear_refuerzo() -> void:
 	var en := esc.instantiate() as Node3D
 	add_child(en)
 	en.global_position = PTS_APOYO[randi() % PTS_APOYO.size()]
+	OptimizadorGraficos.aplicar_a_subarbol(en, get_tree())
 
 func _on_entrar_arena(body: Node3D) -> void:
 	if _iniciado or not body.is_in_group("jugador"):

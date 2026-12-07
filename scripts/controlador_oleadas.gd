@@ -55,6 +55,7 @@ func _spawnear_uno() -> void:
 	if esc and pt:
 		var en := esc.instantiate() as Node3D
 		get_parent().add_child(en); en.global_position = pt.global_position
+		OptimizadorGraficos.aplicar_a_subarbol(en, get_tree())
 func _elegir_punto(lista: Array[Node]) -> Node3D:
 	if lista.is_empty(): return null
 	var idx := range(lista.size()); idx.shuffle()
