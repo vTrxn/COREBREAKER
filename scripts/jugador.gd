@@ -324,6 +324,8 @@ func recibir_dano(cantidad: float, origen: Vector3 = Vector3.INF) -> void:
 			cam.rotation.z = 0.0
 			cam.fov = _fov_base
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if arma and arma.has_method("cancelar_recarga"):
+			arma.cancelar_recarga()
 		if audio_p:
 			audio_p.actualizar(false, 0.0, hp_max)
 		if ej:

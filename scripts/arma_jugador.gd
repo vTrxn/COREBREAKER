@@ -41,11 +41,18 @@ func _ready() -> void:
 	var inicial := clampi(int(ej.arma_actual), 0, 1) if ej else 0
 	_aplicar_arma(inicial)
 
-func _unhandled_input(event: InputEvent) -> void:
+func _puede_actuar() -> bool:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-		return
+		return false
+	if p_body and p_body.get("muerto") == true:
+		return false
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej and ej.intro_activa:
+		return false
+	return true
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _puede_actuar():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_1:
@@ -58,13 +65,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			cambiar_arma(1 - arma_actual)
 
-func cambiar_arma(tipo: int) -> void:
-	if tipo == arma_actual or tipo < 0 or tipo > 1:
-		return
+func cancelar_recarga() -> void:
 	if recargando and audio_rec:
 		audio_rec.stop()
 	id_recarga += 1
 	recargando = false
+
+func cambiar_arma(tipo: int) -> void:
+	if tipo == arma_actual or tipo < 0 or tipo > 1:
+		return
+	cancelar_recarga()
 	timer_disp = 0.12
 	recoil_z = 0.04
 	if anim_player:
@@ -89,7 +99,7 @@ func _aplicar_arma(tipo: int) -> void:
 	cambio_arma.emit(tipo)
 
 func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("recargar") and not recargando and balas < balas_max:
+	if _puede_actuar() and Input.is_action_just_pressed("recargar") and not recargando and balas < balas_max:
 		recargar()
 	var vel_h := Vector2(p_body.velocity.x, p_body.velocity.z).length() if p_body else 0.0
 	var en_piso: bool = p_body != null and p_body.is_on_floor()
@@ -224,12 +234,15 @@ func _origen_canon() -> Vector3:
 	return cam.global_position - cam.global_transform.basis.z * 0.4 + cam.global_transform.basis.x * 0.22 - cam.global_transform.basis.y * 0.18
 
 func _calcular_dir_mira() -> Vector3:
-	var pt_mira := cam.global_position - cam.global_transform.basis.z * 32.0
+	var fwd := -cam.global_transform.basis.z
+	var pt_mira := cam.global_position + fwd * 32.0
 	if raycast:
 		raycast.target_position = Vector3(0.0, 0.0, -32.0)
 		raycast.force_raycast_update()
 		if raycast.is_colliding():
-			pt_mira = raycast.get_collision_point()
+			var col_pt := raycast.get_collision_point()
+			if cam.global_position.distance_to(col_pt) >= 1.1:
+				pt_mira = col_pt
 	return (pt_mira - _origen_canon()).normalized()
 
 func recargar() -> void:
@@ -250,7 +263,7 @@ func recargar() -> void:
 		audio_rec.pitch_scale = clampf(vel_anim, 1.0, 1.25)
 		audio_rec.play()
 	await get_tree().create_timer(dur_rec).timeout
-	if not is_inside_tree() or mi_id != id_recarga or arma_actual != w:
+	if not is_inside_tree() or mi_id != id_recarga or arma_actual != w or (p_body and p_body.get("muerto") == true):
 		return
 	balas_arr[w] = MAX_ARR[w]
 	balas = balas_arr[w]
