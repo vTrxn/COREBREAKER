@@ -45,6 +45,7 @@ var _panel_prompt: PanelContainer
 var _lbl_prompt: Label
 var _tw_sub: Tween = null
 var _tw_oculta: Tween = null
+var _tw_viento: Tween = null
 
 var _sfx_viento: AudioStreamPlayer
 var _sfx_pulso: AudioStreamPlayer3D
@@ -98,8 +99,13 @@ func _process(delta: float) -> void:
 
 		if _en_zona_torre:
 			_tiempo_en_torre += delta
-			if Input.is_action_just_pressed("interactuar") or _tiempo_en_torre >= 4.0:
+			if _tiempo_en_torre >= 4.0:
 				_iniciar_secuencia_final()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _secuencia_iniciada and _en_zona_torre and event.is_action_pressed("interactuar"):
+		get_viewport().set_input_as_handled()
+		_iniciar_secuencia_final()
 
 func _actualizar_hud_distancia() -> void:
 	if not hud or not jug:
@@ -221,9 +227,17 @@ func _iniciar_secuencia_final() -> void:
 		return
 
 	if _panel_sub:
-		create_tween().tween_property(_panel_sub, "modulate:a", 0.0, 0.6)
+		if _tw_sub and _tw_sub.is_valid():
+			_tw_sub.kill()
+		if _tw_oculta and _tw_oculta.is_valid():
+			_tw_oculta.kill()
+		_tw_oculta = create_tween()
+		_tw_oculta.tween_property(_panel_sub, "modulate:a", 0.0, 0.6)
 	if _sfx_viento:
-		create_tween().tween_property(_sfx_viento, "volume_db", -36.0, 2.0)
+		if _tw_viento and _tw_viento.is_valid():
+			_tw_viento.kill()
+		_tw_viento = create_tween()
+		_tw_viento.tween_property(_sfx_viento, "volume_db", -36.0, 2.0)
 
 	add_child(CreditosFinalScript.new())
 

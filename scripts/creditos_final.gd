@@ -11,6 +11,7 @@ var _box: VBoxContainer
 var _acciones: HBoxContainer
 var _btn_menu: Button
 var _btn_salir: Button
+var _lbl_saltar: Label
 var _y_fin: float = 96.0
 var _terminado: bool = false
 
@@ -76,6 +77,21 @@ func _ready() -> void:
 	_btn_salir.pressed.connect(_on_salir)
 	_acciones.add_child(_btn_salir)
 
+	_lbl_saltar = Label.new()
+	_lbl_saltar.text = "CLIC O [ENTER] PARA SALTAR"
+	_lbl_saltar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_lbl_saltar.offset_left = -260.0
+	_lbl_saltar.offset_right = -24.0
+	_lbl_saltar.offset_top = -36.0
+	_lbl_saltar.offset_bottom = -14.0
+	_lbl_saltar.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_saltar.add_theme_font_override("font", EstiloUI.fuente_datos())
+	_lbl_saltar.add_theme_font_size_override("font_size", 11)
+	_lbl_saltar.add_theme_color_override("font_color", EstiloUI.TEXTO_SEC)
+	_lbl_saltar.modulate.a = 0.0
+	_lbl_saltar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_lbl_saltar)
+
 	await get_tree().process_frame
 	var vp := get_viewport().get_visible_rect().size
 	_box.size = _box.get_combined_minimum_size()
@@ -138,6 +154,9 @@ func _agregar_dato(parent: Node, etiq: String, valor: String) -> void:
 
 func _iniciar_scroll() -> void:
 	_box.modulate.a = 1.0
+	if _lbl_saltar:
+		var tw_hint := create_tween()
+		tw_hint.tween_property(_lbl_saltar, "modulate:a", 0.72, 0.45)
 	_tw_scroll = create_tween()
 	_tw_scroll.tween_property(_box, "position:y", _y_fin, 7.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tw_scroll.tween_callback(_al_finalizar)
@@ -148,8 +167,10 @@ func _al_finalizar() -> void:
 	_terminado = true
 	_btn_menu.disabled = false
 	_btn_salir.disabled = false
-	var tw := create_tween()
+	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_acciones, "modulate:a", 1.0, 0.5)
+	if _lbl_saltar:
+		tw.tween_property(_lbl_saltar, "modulate:a", 0.0, 0.25)
 	EstiloUI.enfocar_sin_sonido(_btn_menu)
 
 func _on_salir() -> void:
@@ -174,6 +195,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _terminado or not _tw_scroll or not _tw_scroll.is_valid():
 		return
 	if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.pressed):
+		get_viewport().set_input_as_handled()
 		_tw_scroll.kill()
 		_box.position.y = _y_fin
 		_al_finalizar()
