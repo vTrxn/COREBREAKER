@@ -63,7 +63,7 @@ func actualizar(moviendo: bool, hp: float, hp_max: float) -> void:
 			a_pasos.stop()
 
 func _on_pasos_fin() -> void:
-	if p and p.is_on_floor() and a_pasos and Vector2(p.velocity.x, p.velocity.z).length() > 0.5:
+	if p and p.get("muerto") != true and p.get("modo_pacifico") != true and p.get("deslizando") != true and p.is_on_floor() and a_pasos and Vector2(p.velocity.x, p.velocity.z).length() > 0.5:
 		a_pasos.play()
 
 func _crear_sonido_hitmarker() -> void:

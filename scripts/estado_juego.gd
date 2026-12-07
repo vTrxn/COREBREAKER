@@ -262,6 +262,9 @@ func resetear_tiempo() -> void:
 	Engine.time_scale = 1.0
 	atenuacion_vida_db = 0.0
 	aplicar_audio()
+	var mj := get_node_or_null("/root/MusicaJuego")
+	if mj and mj.has_method("atenuar_temporal"):
+		mj.atenuar_temporal(0.0)
 
 func iniciar_nueva_partida() -> void:
 	cargas_espada = 0

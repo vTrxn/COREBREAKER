@@ -19,14 +19,17 @@ func configurar_perforante(activo: bool = true) -> void:
 	atraviesa_todo = activo
 	if not parreado: collision_mask = 8 if activo else (1 | 8)
 func _physics_process(delta: float) -> void:
-	if impactado:
+	if impactado or not is_inside_tree():
+		return
+	var w3d := get_world_3d()
+	if not w3d:
 		return
 	var pos_ant := global_position
 	var pos_sig := pos_ant + dir * vel * delta
 	var query := PhysicsRayQueryParameters3D.create(pos_ant, pos_sig, collision_mask)
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var hit := w3d.direct_space_state.intersect_ray(query)
 	if hit:
 		_procesar_impacto(hit.collider, hit.position, hit.normal)
 		return
@@ -54,21 +57,28 @@ func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> v
 	if impactado or not cuerpo:
 		return
 	if parreado:
-		if cuerpo.is_in_group("enemigos") and cuerpo.has_method("recibir_dano"):
-			impactado = true
-			cuerpo.recibir_dano(dmg)
-			var jug := get_tree().get_first_node_in_group("jugador")
-			if jug and jug.has_method("notificar_impacto"):
-				jug.notificar_impacto(pos_hit, dmg)
-			_crear_particulas(pos_hit, normal_hit, Color(0.2, 0.92, 1.0, 1.0))
-			queue_free()
-		elif cuerpo is StaticBody3D:
+		if cuerpo.is_in_group("enemigos"):
+			if cuerpo.is_queued_for_deletion() or cuerpo.get("muerto") == true:
+				return
+			if cuerpo.has_method("recibir_dano"):
+				impactado = true
+				cuerpo.recibir_dano(dmg)
+				var jug := get_tree().get_first_node_in_group("jugador")
+				if jug and jug.has_method("notificar_impacto"):
+					jug.notificar_impacto(pos_hit, dmg)
+				_crear_particulas(pos_hit, normal_hit, Color(0.2, 0.92, 1.0, 1.0))
+				queue_free()
+		elif not cuerpo.is_in_group("jugador") and cuerpo is CollisionObject3D:
 			impactado = true
 			_crear_particulas(pos_hit, normal_hit, Color(0.2, 0.92, 1.0, 1.0))
 			queue_free()
 		return
 	if cuerpo.is_in_group("jugador"):
 		var jug := cuerpo as Jugador
+		if jug and jug.muerto:
+			impactado = true
+			queue_free()
+			return
 		if jug and jug.parry_b and jug.parry_b.is_parrying:
 			jug.parry_b.desviar(self)
 			return
@@ -76,15 +86,17 @@ func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> v
 		if cuerpo.has_method("recibir_dano"):
 			cuerpo.recibir_dano(dmg, origen_disparo if origen_disparo != Vector3.INF else global_position)
 		queue_free()
-	elif cuerpo is StaticBody3D and not atraviesa_todo:
+	elif not atraviesa_todo and not cuerpo.is_in_group("enemigos") and cuerpo is CollisionObject3D:
 		impactado = true
 		queue_free()
 func _crear_particulas(pos_hit: Vector3, normal_hit: Vector3, col: Color) -> void:
 	if not escena_particulas or not is_inside_tree():
 		return
+	var cont := get_tree().current_scene if get_tree().current_scene else get_parent()
+	if not cont:
+		return
 	var part := escena_particulas.instantiate() as ParticulasImpacto
 	var n := normal_hit if normal_hit.length_squared() > 0.01 else -dir
 	part.position = pos_hit + n * 0.05
-	var cont := get_tree().current_scene if get_tree().current_scene else get_parent()
 	cont.add_child(part)
 	part.activar(pos_hit + n * 0.05, n, col)

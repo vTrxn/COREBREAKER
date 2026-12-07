@@ -38,22 +38,23 @@ func _actualizar_visuales(prog: float) -> void:
 func _detonar() -> void:
 	_detonado = true
 	var p := get_tree().get_first_node_in_group("jugador") as Node3D
-	if p and is_instance_valid(p):
+	if p and is_instance_valid(p) and p.get("muerto") != true:
 		var d_xz := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
 		if d_xz <= radio * 3.2 and p.has_method("agregar_trauma"):
 			p.agregar_trauma(lerpf(0.42, 0.08, clampf(d_xz / (radio * 3.2), 0.0, 1.0)))
 		if d_xz <= radio and absf(p.global_position.y - global_position.y) <= 2.6 and p.has_method("recibir_dano"):
 			p.recibir_dano(dmg, global_position)
 	if escena_particulas and is_inside_tree():
-		var part := escena_particulas.instantiate() as ParticulasImpacto
 		var cont := get_tree().current_scene if get_tree().current_scene else get_parent()
-		cont.add_child(part); part.global_position = global_position + Vector3.UP * 0.35
-		part.activar(global_position + Vector3.UP * 0.35, Vector3.UP, Color(0.62, 0.31, 0.87, 1.0))
+		if cont:
+			var part := escena_particulas.instantiate() as ParticulasImpacto
+			cont.add_child(part); part.global_position = global_position + Vector3.UP * 0.35
+			part.activar(global_position + Vector3.UP * 0.35, Vector3.UP, Color(0.62, 0.31, 0.87, 1.0))
 	if esfera: esfera.visible = false
 	if anillo_ext: anillo_ext.visible = false
 	if disco_int: disco_int.visible = false
 	if luz: luz.light_energy = 8.0
-	if audio and is_inside_tree():
+	if audio and audio.stream and is_inside_tree():
 		audio.play()
 		await audio.finished
 	if is_inside_tree(): queue_free()
