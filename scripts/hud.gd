@@ -120,6 +120,8 @@ func establecer_modo_pacifico(activo: bool) -> void:
 		box_der.visible = not activo
 	if filtro_vida:
 		filtro_vida.visible = false
+	if sangrado_panel and activo:
+		sangrado_panel.visible = false
 
 func _on_salud(act: float, max_v: float) -> void:
 	if hud_vital:
@@ -148,6 +150,8 @@ func _mostrar_game_over() -> void:
 		mj.atenuar_temporal(-11.0)
 	if mira_box:
 		mira_box.visible = false
+	if sangrado_panel:
+		sangrado_panel.visible = false
 	if muerte_overlay:
 		muerte_overlay.visible = true
 	if btn_reiniciar:

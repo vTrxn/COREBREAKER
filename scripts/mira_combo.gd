@@ -26,11 +26,18 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(220.0, 160.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var jug := get_tree().get_first_node_in_group("jugador") as Jugador
+	if not jug:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		jug = get_tree().get_first_node_in_group("jugador") as Jugador
 	if jug:
 		jug_ref = jug
 		jug.dano_infligido.connect(registrar_dano)
 		jug.dano_recibido.connect(_on_dano_recibido)
 		parry_ref = jug.parry_b
+		if not parry_ref:
+			parry_ref = jug.get_node_or_null("Camera3D/BrazoParry") as BrazoParry
 		if parry_ref:
 			parry_ref.parry_activado.connect(func(): parry_pulso = 1.0; queue_redraw())
 			parry_ref.parry_conectado.connect(func(fuerte: bool): parry_flash = 1.0 if fuerte else 0.7; hit_pop = 1.0; queue_redraw())
@@ -55,6 +62,8 @@ func _sincronizar_nivel_combo() -> void:
 		jug_ref.nivel_combo = 0 if combo <= 0.0 else mini(COLORES.size() - 1, int(combo / CAP_NIVEL))
 
 func _process(delta: float) -> void:
+	if jug_ref and is_instance_valid(jug_ref) and jug_ref.muerto:
+		return
 	var cambio := parry_ref != null and not parry_ref.can_parry
 	if hit_pop > 0.0:
 		hit_pop = maxf(0.0, hit_pop - delta * 6.5)
