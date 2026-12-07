@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://bsqsgl2ux2nqq"]
 
-[ext_resource type="Script" uid="uid://b5p1ltt82oovp" path="res://scripts/cooling_corridor.gd" id="1_corridor"]
+[ext_resource type="Script" uid="uid://bqmijh2bkq4ty" path="res://scripts/cooling_corridor.gd" id="1_corridor"]
 [ext_resource type="PackedScene" uid="uid://b46mg0w723jbl" path="res://Jugador.tscn" id="2_jugador"]
-[ext_resource type="PackedScene" path="res://HUD.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://cp3v7ma1l03oe" path="res://HUD.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://MenuPausa.tscn" id="4_pausa"]
 [ext_resource type="PackedScene" path="res://Scrapper.tscn" id="5_scrapper"]
 [ext_resource type="PackedScene" path="res://Torreta.tscn" id="6_torreta"]
 [ext_resource type="PackedScene" path="res://TuberiaVapor.tscn" id="7_vapor"]
 [ext_resource type="PackedScene" path="res://EstructuraDeslizamiento.tscn" id="8_slide"]
-[ext_resource type="Script" uid="uid://dn37ioyxx2s2a" path="res://scripts/pad_impulso.gd" id="9_pad"]
-[ext_resource type="Script" uid="uid://eqhnwdtukkj" path="res://scripts/zona_toxica.gd" id="10_toxica"]
+[ext_resource type="Script" uid="uid://boif6scpvfp61" path="res://scripts/pad_impulso.gd" id="9_pad"]
+[ext_resource type="Script" uid="uid://ds6uojc1o61gf" path="res://scripts/zona_toxica.gd" id="10_toxica"]
 [ext_resource type="AudioStream" uid="uid://crs31ddfkgbjd" path="res://audio/salto.mp3" id="12_salto"]
 [ext_resource type="Texture2D" uid="uid://pdhlmfrwvkas" path="res://texturas/piso_nave.png" id="13_tpiso"]
 [ext_resource type="Texture2D" uid="uid://choq4wdsxnuue" path="res://texturas/piso_nave_normal.png" id="14_tpiso_norm"]
@@ -18,9 +18,8 @@
 [ext_resource type="Texture2D" uid="uid://bm1ykwiudb1dd" path="res://texturas/techo_nave.png" id="17_ttecho"]
 [ext_resource type="Texture2D" uid="uid://co0ertg5s35ig" path="res://texturas/techo_nave_normal.png" id="18_ttecho_norm"]
 [ext_resource type="Texture2D" uid="uid://b8wlr28tdkxon" path="res://texturas/cielo_estrellado.png" id="19_tcielo"]
-[ext_resource type="Script" uid="uid://c2bkxt0w3qhnh" path="res://scripts/portal_nivel.gd" id="ext_portal"]
+[ext_resource type="Script" uid="uid://cqdiqka231h0e" path="res://scripts/portal_nivel.gd" id="ext_portal"]
 [ext_resource type="PackedScene" uid="uid://bih06lyhgu1be" path="res://modelos/arco_criogenico.glb" id="glb_arco_crio"]
-[ext_resource type="PackedScene" uid="uid://ofhdedvjlhde" path="res://modelos/extraction_pad_beacon_v2.glb" id="glb_baliza"]
 [ext_resource type="PackedScene" uid="uid://cc24tgih77hig" path="res://modelos/metal_safety_rail_4m_pbr.glb" id="glb_baranda_4m"]
 [ext_resource type="PackedScene" uid="uid://dmajf8dedt80t" path="res://modelos/wall_breaker_box_440v.glb" id="glb_breaker"]
 [ext_resource type="PackedScene" uid="uid://byjhr2fqhn1p2" path="res://modelos/heavy-cargo-crate-scifi.glb" id="glb_caja"]
@@ -69,9 +68,6 @@ size = Vector3(8, 4.5, 2)
 
 [sub_resource type="BoxShape3D" id="BShape_3"]
 size = Vector3(8, 5, 2.5)
-
-[sub_resource type="BoxShape3D" id="BShape_4"]
-size = Vector3(6, 4, 3.5)
 
 [sub_resource type="StandardMaterial3D" id="Mat_piso"]
 albedo_color = Color(0.76, 0.84, 0.92, 1)
@@ -1271,7 +1267,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 11.2
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="Sector3_FosoPasarelas/PadImpulso_1" unique_id=404563188 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.68, 0, 0, 0, 0.68, 0, 0, 0, 0.68, 0, 0, 0)
@@ -1334,7 +1329,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 10.6
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="Sector3_FosoPasarelas/PadImpulso_2" unique_id=1468857967 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 0, 0, 0)
@@ -1368,7 +1362,7 @@ light_energy = 2.2
 omni_range = 8.0
 
 [node name="CajaRecompensa" parent="Sector3_FosoPasarelas" unique_id=661279756 instance=ExtResource("glb_municion")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 5.2, -70.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.564357, 5.2, -70.4)
 
 [node name="ColCajaRecompensa" type="StaticBody3D" parent="Sector3_FosoPasarelas" unique_id=1379976885]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 5.42, -70.4)
@@ -1429,7 +1423,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 13.5
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="Sector3_FosoPasarelas/PadRescate1" unique_id=136079723 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 0, 0, 0)
@@ -1462,7 +1455,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 15.0
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="Sector3_FosoPasarelas/PadRescate2" unique_id=404864655 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.62, 0, 0, 0, 0.62, 0, 0, 0, 0.62, 0, 0, 0)
@@ -1685,7 +1677,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 10.4
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="SectorReactor/PadArena_Izq" unique_id=1031848371 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, 0, 0, 0)
@@ -1778,7 +1769,6 @@ collision_layer = 4
 collision_mask = 24
 script = ExtResource("9_pad")
 impulso_y = 10.4
-empuje = Vector3(0, 0, 0)
 
 [node name="PadMesh" parent="SectorReactor/PadArena_Der" unique_id=205753340 instance=ExtResource("glb_pad")]
 transform = Transform3D(0.65, 0, 0, 0, 0.65, 0, 0, 0, 0.65, 0, 0, 0)
