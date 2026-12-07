@@ -302,7 +302,7 @@ func _poblar_ajustes() -> void:
 	lbl_s.add_theme_color_override("font_color", EstiloUI.TEXTO)
 	var sl_s := HSlider.new()
 	sl_s.min_value = 0.0005
-	sl_s.max_value = 0.0055
+	sl_s.max_value = 0.006
 	sl_s.step = 0.0001
 	sl_s.value = sens_act
 	sl_s.custom_minimum_size = Vector2(0, 24)

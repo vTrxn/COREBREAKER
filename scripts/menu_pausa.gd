@@ -33,7 +33,10 @@ const CONTROLES_LISTA: Array = [
 @onready var btn_salir: Button = find_child("BotonSalir") as Button
 @onready var btn_calidad: Button = find_child("BotonCalidad") as Button
 @onready var btn_vsync: Button = find_child("BotonVsync") as Button
+@onready var btn_limite_fps: Button = find_child("BotonLimiteFPS") as Button
 @onready var btn_fps: Button = find_child("BotonFPS") as Button
+
+const CICLOS_FPS: Array[int] = [0, 60, 120]
 
 var bus_idx: int = 0
 
@@ -57,6 +60,8 @@ func _ready() -> void:
 		btn_calidad.pressed.connect(_on_ciclar_calidad)
 	if btn_vsync:
 		btn_vsync.pressed.connect(_on_toggle_vsync)
+	if btn_limite_fps:
+		btn_limite_fps.pressed.connect(_on_ciclar_limite_fps)
 	if btn_fps:
 		btn_fps.pressed.connect(_on_toggle_fps)
 	_refrescar_botones_graficos()
@@ -113,8 +118,9 @@ func _aplicar_estilo() -> void:
 	EstiloUI.estilizar_boton(btn_salir, false, true, EstiloUI.SONIDO_BACK)
 	EstiloUI.estilizar_boton(btn_calidad, false, false)
 	EstiloUI.estilizar_boton(btn_vsync, false, false)
+	EstiloUI.estilizar_boton(btn_limite_fps, false, false)
 	EstiloUI.estilizar_boton(btn_fps, false, false)
-	for b: Button in [btn_calidad, btn_vsync, btn_fps]:
+	for b: Button in [btn_calidad, btn_vsync, btn_limite_fps, btn_fps]:
 		if b:
 			b.add_theme_font_size_override("font_size", 13)
 			b.custom_minimum_size.y = 38.0
@@ -279,6 +285,13 @@ func _on_toggle_vsync() -> void:
 		ej.set_vsync(not ej.vsync)
 	_refrescar_botones_graficos()
 
+func _on_ciclar_limite_fps() -> void:
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		var idx := CICLOS_FPS.find(ej.fps_limite)
+		ej.set_fps_limite(CICLOS_FPS[(idx + 1) % CICLOS_FPS.size()])
+	_refrescar_botones_graficos()
+
 func _on_toggle_fps() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
 	if ej:
@@ -289,10 +302,13 @@ func _refrescar_botones_graficos() -> void:
 	var ej := get_node_or_null("/root/EstadoJuego")
 	var cal := int(ej.calidad_grafica) if ej else 1
 	var vs := bool(ej.vsync) if ej else true
+	var lim := int(ej.fps_limite) if ej else 0
 	var mfps := bool(ej.mostrar_fps) if ej else false
 	if btn_calidad:
 		btn_calidad.text = "CALIDAD: " + OptimizadorGraficos.NOMBRES_CALIDAD[clampi(cal, 0, 2)]
 	if btn_vsync:
 		btn_vsync.text = "VSYNC: " + ("SI" if vs else "NO")
+	if btn_limite_fps:
+		btn_limite_fps.text = "LIMITE FPS: " + ("LIBRE" if lim == 0 else str(lim))
 	if btn_fps:
-		btn_fps.text = "FPS: " + ("SI" if mfps else "NO")
+		btn_fps.text = "CONTADOR FPS: " + ("SI" if mfps else "NO")
