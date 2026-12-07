@@ -38,6 +38,8 @@ void fragment() {
 @export var radio_portal: float = 1.9
 @export var activo: bool = true
 
+static var _shader_vortex_cache: Shader = null
+
 var _disparado: bool = false
 var _t: float = 0.0
 var _vel_extra: float = 0.0
@@ -81,10 +83,11 @@ func _ready() -> void:
 				_mat_estado.emission_enabled = true
 			_nucleo_emis.set_surface_override_material(0, _mat_estado)
 
-	var shader := Shader.new()
-	shader.code = SHADER_VORTEX_CODE
+	if not _shader_vortex_cache:
+		_shader_vortex_cache = Shader.new()
+		_shader_vortex_cache.code = SHADER_VORTEX_CODE
 	_mat_vortex = ShaderMaterial.new()
-	_mat_vortex.shader = shader
+	_mat_vortex.shader = _shader_vortex_cache
 
 	var quad := QuadMesh.new()
 	var diam := 2.74 * _escala_portal
@@ -176,6 +179,9 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	if "muerto" in body and body.muerto:
 		return
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+		return
 	_disparado = true
 	_vel_extra = 5.5
 	var ej := get_node_or_null("/root/EstadoJuego")
@@ -183,7 +189,6 @@ func _on_body_entered(body: Node3D) -> void:
 		ej.guardar_estado_jugador(body)
 	if _luz:
 		_luz.light_energy = 7.5
-	var tn := get_node_or_null("/root/TransicionNivel")
 	if tn and tn.has_method("viajar_a"):
 		tn.viajar_a(escena_destino, titulo_sector, subtitulo)
 	else:

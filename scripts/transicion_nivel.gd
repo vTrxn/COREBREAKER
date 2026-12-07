@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 var _ocupado: bool = false
+var _abriendo: bool = false
 var _bloqueador: ColorRect
 var _top: ColorRect
 var _bot: ColorRect
@@ -62,7 +63,7 @@ func _label(txt: String, sz: int, col: Color, es_titulo: bool) -> Label:
 	return l
 
 func _input(_event: InputEvent) -> void:
-	if _ocupado:
+	if _ocupado and not _abriendo:
 		get_viewport().set_input_as_handled()
 
 func esta_ocupado() -> bool:
@@ -72,6 +73,7 @@ func viajar_a(ruta: String, titulo: String, subtitulo: String = "") -> void:
 	if _ocupado or ruta.is_empty():
 		return
 	_ocupado = true
+	_abriendo = false
 	if _bloqueador:
 		_bloqueador.mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
@@ -109,18 +111,22 @@ func viajar_a(ruta: String, titulo: String, subtitulo: String = "") -> void:
 
 	var err := get_tree().change_scene_to_file(ruta)
 	if err != OK:
-		_restaurar(true)
+		_restaurar(true, false)
 		return
 	get_tree().paused = false
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if ruta.ends_with("MenuPrincipal.tscn"):
+	var es_menu := ruta.ends_with("MenuPrincipal.tscn")
+	if es_menu:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	await _restaurar(false)
+	await _restaurar(false, es_menu)
 
-func _restaurar(despausar: bool) -> void:
+func _restaurar(despausar: bool, es_menu: bool = false) -> void:
+	_abriendo = true
+	if _bloqueador:
+		_bloqueador.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tw_out := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw_out.tween_property(_box, "modulate:a", 0.0, 0.14)
 	tw_out.tween_property(_linea_top, "modulate:a", 1.0, 0.08)
@@ -132,10 +138,10 @@ func _restaurar(despausar: bool) -> void:
 	await tw_out.finished
 	if despausar:
 		get_tree().paused = false
+	if despausar or not es_menu:
 		var ej := get_node_or_null("/root/EstadoJuego")
 		if ej:
 			ej.pausa_bloqueada = false
-	if _bloqueador:
-		_bloqueador.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	_abriendo = false
 	_ocupado = false
