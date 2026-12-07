@@ -29,7 +29,7 @@ func _process(delta: float) -> void:
 	if not _cola.is_empty():
 		_timer -= delta
 		if _timer <= 0.0: _spawnear_uno(); _timer = _cadencia
-	var vivos := get_tree().get_nodes_in_group("enemigos").size()
+	var vivos := _enemigos_vivos()
 	var rest := vivos + _cola.size()
 	if rest != _ult_rest: _ult_rest = rest; _emitir_conteo(rest)
 	if _cola.is_empty() and vivos == 0:
@@ -37,8 +37,14 @@ func _process(delta: float) -> void:
 			_esperando = true; _timer = _pausa; oleada_superada.emit(_num)
 		else:
 			_despejado = true; sector_despejado.emit()
+func _enemigos_vivos() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemigos"):
+		if is_instance_valid(e) and not e.is_queued_for_deletion() and e.get("muerto") != true:
+			n += 1
+	return n
 func _emitir_conteo(rest: int = -1) -> void:
-	var r := rest if rest >= 0 else _cola.size() + get_tree().get_nodes_in_group("enemigos").size()
+	var r := rest if rest >= 0 else _cola.size() + _enemigos_vivos()
 	estado_cambiado.emit("%s %d / %d" % [_titulo_pref, _num, _total], "%s: %d" % [_detalle_pref, r])
 func _spawnear_uno() -> void:
 	if _cola.is_empty(): return
@@ -55,6 +61,6 @@ func _elegir_punto(lista: Array[Node]) -> Node3D:
 	var activos := get_tree().get_nodes_in_group("enemigos")
 	for i in idx:
 		var cand := lista[i] as Node3D
-		if cand and activos.all(func(e): return not is_instance_valid(e) or e.global_position.distance_to(cand.global_position) >= _dist_min):
+		if cand and activos.all(func(e): return not is_instance_valid(e) or e.is_queued_for_deletion() or e.get("muerto") == true or e.global_position.distance_to(cand.global_position) >= _dist_min):
 			return cand
 	return lista[idx[0]] as Node3D
