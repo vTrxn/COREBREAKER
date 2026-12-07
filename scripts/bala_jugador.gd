@@ -37,13 +37,16 @@ func _ready() -> void:
 			l.light_energy = 3.2
 
 func _physics_process(delta: float) -> void:
-	if impactado:
+	if impactado or not is_inside_tree():
+		return
+	var w3d := get_world_3d()
+	if not w3d:
 		return
 	var pos_ant := global_position
 	var paso := vel * delta
 	var pos_sig := pos_ant + dir * paso
 	var origen_seg := pos_ant
-	var espacio := get_world_3d().direct_space_state
+	var espacio := w3d.direct_space_state
 	for _i in range(6):
 		var query := PhysicsRayQueryParameters3D.create(origen_seg, pos_sig, collision_mask)
 		query.collide_with_areas = false
@@ -83,7 +86,7 @@ func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> v
 			cuerpo.recibir_dano(dmg)
 		if p and p.has_method("notificar_impacto"):
 			p.notificar_impacto(pos_hit, dmg, es_fuerte)
-		var col := color_personalizado if color_personalizado.a > 0.01 else (Color(0.68, 0.28, 1.0, 1.0) if cuerpo is Torreta else Color(0.15, 1.0, 0.3, 1.0))
+		var col := _color_impacto(cuerpo)
 		_crear_particulas(pos_hit, normal_hit, col)
 		if perforaciones > 0:
 			perforaciones -= 1
@@ -92,12 +95,26 @@ func _procesar_impacto(cuerpo: Node, pos_hit: Vector3, normal_hit: Vector3) -> v
 	impactado = true
 	queue_free()
 
+func _color_impacto(cuerpo: Node) -> Color:
+	if color_personalizado.a > 0.01:
+		return color_personalizado
+	if cuerpo is Custodio:
+		return Color(1.0, 0.72, 0.14, 1.0)
+	if cuerpo is ReactorEscudo:
+		return Color(1.0, 0.45, 0.12, 1.0)
+	if cuerpo is Torreta:
+		return Color(0.68, 0.28, 1.0, 1.0)
+	return Color(0.15, 1.0, 0.3, 1.0)
+
 func _crear_particulas(pos_hit: Vector3, normal_hit: Vector3, col: Color) -> void:
-	if not escena_particulas:
+	if not escena_particulas or not is_inside_tree():
+		return
+	var cont := get_tree().current_scene if get_tree().current_scene else get_parent()
+	if not cont:
 		return
 	var part := escena_particulas.instantiate() as ParticulasImpacto
 	var n := normal_hit if normal_hit.length_squared() > 0.01 else -dir
 	var spawn_pos := pos_hit + n * 0.05
 	part.position = spawn_pos
-	get_tree().current_scene.add_child(part)
+	cont.add_child(part)
 	part.activar(spawn_pos, n, col, con_luz_impacto)
