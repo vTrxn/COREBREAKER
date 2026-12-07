@@ -66,11 +66,16 @@ func _on_checkpoint2(_body: Node3D) -> void:
 func _respawnear_jugador(body: Node3D) -> void:
 	if _cd_respawn > 0.0 or not (body is Jugador): return
 	var j := body as Jugador
-	if j.muerto: return
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		if not ej.respawnear_jugador_en(j, _pos_respawn, 10.0):
+			return
+	else:
+		if j.muerto: return
+		j.cancelar_deslizamiento(); j.velocity = Vector3.ZERO
+		j.global_position = _pos_respawn; j.rotation.y = 0.0
+		if j.hp > 15.0: j.recibir_dano(10.0)
 	_cd_respawn = 0.45
-	j.cancelar_deslizamiento(); j.velocity = Vector3.ZERO
-	j.global_position = _pos_respawn; j.rotation.y = 0.0
-	if j.hp > 15.0: j.recibir_dano(10.0)
 	_hud_txt("CAIDA EN EL FOSO", "REINICIADO EN EL ULTIMO CHECKPOINT")
 func _hud_txt(titulo: String, detalle: String) -> void:
 	if hud: hud.mostrar_estado(titulo, detalle)

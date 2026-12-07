@@ -181,13 +181,13 @@ func _on_salir() -> void:
 		get_tree().quit()
 
 func _on_volver_menu() -> void:
-	var tn := get_node_or_null("/root/TransicionNivel")
-	if tn and tn.has_method("esta_ocupado") and tn.esta_ocupado():
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej and ej.transicion_ocupada():
 		return
 	_btn_menu.disabled = true
 	_btn_salir.disabled = true
-	if tn and tn.has_method("viajar_a"):
-		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", "")
+	if ej:
+		ej.ir_al_menu_principal("")
 	else:
 		get_tree().change_scene_to_file("res://MenuPrincipal.tscn")
 

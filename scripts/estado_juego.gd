@@ -310,6 +310,43 @@ func restaurar_sector() -> void:
 func limpiar_snapshot_sector() -> void:
 	_snapshot_sector.clear()
 
+func transicion_ocupada() -> bool:
+	var tn := get_node_or_null("/root/TransicionNivel")
+	return tn != null and tn.has_method("esta_ocupado") and tn.esta_ocupado()
+
+func reiniciar_sector_actual(capturar_mouse: bool = false) -> void:
+	if transicion_ocupada():
+		return
+	get_tree().paused = false
+	restaurar_sector()
+	if capturar_mouse:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	get_tree().reload_current_scene()
+
+func ir_al_menu_principal(subtitulo: String = "Volviendo al menu principal") -> void:
+	if transicion_ocupada():
+		return
+	get_tree().paused = false
+	resetear_tiempo()
+	contar_tiempo = false
+	limpiar_snapshot_sector()
+	var tn := get_node_or_null("/root/TransicionNivel")
+	if tn and tn.has_method("viajar_a"):
+		tn.viajar_a("res://MenuPrincipal.tscn", "COREBREAKER", subtitulo)
+	else:
+		get_tree().change_scene_to_file("res://MenuPrincipal.tscn")
+
+func respawnear_jugador_en(jug: Jugador, pos_respawn: Vector3, dano_caida: float = 10.0) -> bool:
+	if not jug or not is_instance_valid(jug) or jug.muerto:
+		return false
+	jug.cancelar_deslizamiento()
+	jug.velocity = Vector3.ZERO
+	jug.global_position = pos_respawn
+	jug.rotation.y = 0.0
+	if dano_caida > 0.0 and jug.hp > dano_caida + 5.0:
+		jug.recibir_dano(dano_caida)
+	return true
+
 func guardar_estado_jugador(jug: Node) -> void:
 	if not jug:
 		return

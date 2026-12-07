@@ -54,11 +54,17 @@ func _physics_process(delta: float) -> void:
 	if jugador and not jugador.muerto and jugador.global_position.y < -1.6:
 		_respawnear_jugador(jugador)
 func _respawnear_jugador(j: Jugador) -> void:
-	if _cd_respawn > 0.0 or not j or j.muerto: return
+	if _cd_respawn > 0.0 or not j: return
+	var ej := get_node_or_null("/root/EstadoJuego")
+	if ej:
+		if not ej.respawnear_jugador_en(j, _pos_respawn, 10.0):
+			return
+	else:
+		if j.muerto: return
+		j.cancelar_deslizamiento(); j.velocity = Vector3.ZERO
+		j.global_position = _pos_respawn; j.rotation.y = 0.0
+		if j.hp > 15.0: j.recibir_dano(10.0)
 	_cd_respawn = 0.45
-	j.cancelar_deslizamiento(); j.velocity = Vector3.ZERO
-	j.global_position = _pos_respawn; j.rotation.y = 0.0
-	if j.hp > 15.0: j.recibir_dano(10.0)
 	_mostrar_texto_hud("CAIDA EN EL FOSO CRIOGENICO", "REINICIADO EN EL ULTIMO CHECKPOINT")
 func _generar_oleada(num: int, scrap: PackedScene, torr: PackedScene) -> Array[Dictionary]:
 	var q: Array[Dictionary] = []
